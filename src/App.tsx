@@ -13,6 +13,7 @@ import { InfoPage } from './pages/public/InfoPage.tsx';
 import { AdminDashboard } from './pages/admin/AdminDashboard.tsx';
 import { AdminProducts } from './pages/admin/AdminProducts.tsx';
 import { AdminInventory } from './pages/admin/AdminInventory.tsx';
+import { AdminContacts } from './pages/admin/AdminContacts.tsx';
 import { AdminSettings } from './pages/admin/AdminModules.tsx';
 
 function AppRouter() {
@@ -23,6 +24,7 @@ function AppRouter() {
     let adminView: React.ReactNode = <AdminDashboard navigate={navigate} />;
     if (path === '/admin/produits') adminView = <AdminProducts />;
     else if (path === '/admin/stocks') adminView = <AdminInventory />;
+    else if (path === '/admin/messages') adminView = <AdminContacts />;
     else if (path === '/admin/parametres') adminView = <AdminSettings />;
     return <AdminLayout pathname={path} navigate={navigate}>{adminView}</AdminLayout>;
   }
