@@ -122,7 +122,7 @@ export const AdminSettings: React.FC = () => {
       toast.push('Le nom et le slug de la catégorie sont requis.', 'error');
       return;
     }
-    if (!categoryEditingId && categories.some((category) => category.id === slug)) {
+    if (categories.some((category) => category.id === slug && category.id !== categoryEditingId)) {
       toast.push('Cette catégorie existe déjà.', 'error');
       return;
     }
@@ -192,7 +192,7 @@ export const AdminSettings: React.FC = () => {
       toast.push('Le nom et le slug de la marque sont requis.', 'error');
       return;
     }
-    if (!brandEditingId && brands.some((brand) => brand.id === slug)) {
+    if (brands.some((brand) => brand.id === slug && brand.id !== brandEditingId)) {
       toast.push('Cette marque existe déjà.', 'error');
       return;
     }
