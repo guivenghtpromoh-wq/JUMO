@@ -94,7 +94,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
   const verify = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    if (!/^\\d{6}$/.test(code)) { setError('Saisis le code à 6 chiffres.'); return; }
+    if (!/^\d{6}$/.test(code)) { setError('Saisis le code à 6 chiffres.'); return; }
     setLoading(true);
     try {
       let activeChallengeId = challengeId;
@@ -149,7 +149,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
               <p className="mt-2 text-[11px] text-[#818A91]">Ne partage jamais cette clé. Elle ne sera plus affichée après cette étape.</p>
             </div>
           </div>}
-          <Input label="Code Google Authenticator" type="text" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="000000" autoComplete="one-time-code" required />
+          <Input label="Code Google Authenticator" type="text" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" autoComplete="one-time-code" required />
           <Button type="submit" className="w-full" loading={loading}>Vérifier et accéder à JUMO</Button>
         </form>}
 
