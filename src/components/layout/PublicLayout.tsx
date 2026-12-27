@@ -64,7 +64,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
       <header className="sticky top-0 z-40 border-b border-[#343A40] bg-[#101214]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[72px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-20 lg:px-8">
           <div className="flex shrink-0 items-center gap-3">
-            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} aria-controls="jumo-mobile-menu" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#F5F5F5] transition-colors hover:bg-[#202429] focus-visible:outline-2 focus-visible:outline-[#C8FF3D] lg:hidden">
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#F5F5F5] transition-colors hover:bg-[#202429] focus-visible:outline-2 focus-visible:outline-[#C8FF3D] lg:hidden">
               <MenuIcon size={22} />
             </button>
             <button type="button" onClick={() => go('/')} aria-label="JUMO — Accueil" className="rounded focus-visible:outline-2 focus-visible:outline-[#C8FF3D]">
