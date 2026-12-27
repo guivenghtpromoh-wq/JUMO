@@ -18,6 +18,22 @@ const one = <T>(data: unknown): T => toCamel(data) as T;
 const fail = (error: { message: string } | null): void => { if (error) throw new Error(error.message); };
 const id = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 const clean = (value: Row) => Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined));
+const mapProduct = (row: any): Product => {
+  const product = one<Product>(row);
+  for (const key of ['priceCents','compareAtCents','proteinGramsPerServing','servingSizeGrams','servingsCount','caloriesPerServing','carbsGramsPerServing','fatGramsPerServing','sugarGramsPerServing','bcaaGramsPerServing','totalStock','ratingAvg','reviewCount'] as const) {
+    const value = (product as any)[key];
+    if (value !== null && value !== undefined) (product as any)[key] = Number(value);
+  }
+  return { ...product, categoryName: row.category?.name, brandName: row.brand?.name, categoryId: product.categoryId || '', brandId: product.brandId || '' };
+};
+const mapVariant = (row: unknown): ProductVariant => {
+  const variant = one<ProductVariant>(row);
+  for (const key of ['priceCents','compareAtCents','stockQuantity','lowStockThreshold'] as const) {
+    const value = (variant as any)[key];
+    if (value !== null && value !== undefined) (variant as any)[key] = Number(value);
+  }
+  return variant;
+};
 
 export async function getStoreSettings(): Promise<StoreSettings | null> {
   const { data, error } = await supabase.from('store_settings').select('*').eq('id', 'store').maybeSingle();
@@ -58,13 +74,20 @@ export async function saveBrand(brandId: string, data: Omit<Brand,'id'|'createdA
 export async function listProducts(includeUnpublished = false, max = 120): Promise<Product[]> {
   let q = supabase.from('products').select('*').order('created_at',{ascending:false}).limit(max);
   if (!includeUnpublished) q = q.eq('status','published');
-  const { data,error } = await q; fail(error); return (data || []).map((row: any) => ({ ...one<Product>(row), categoryName: row.category?.name, brandName: row.brand?.name }));
+  const { data,error } = await q; fail(error); return (data || []).map(mapProduct);
 }
 export async function getProductByIdOrSlug(idOrSlug: string, includeUnpublished = false): Promise<Product | null> {
   const safe = sanitizeId(idOrSlug);
-  let q = supabase.from('products').select('*,category:categories(name),brand:brands(name)').or(`id.eq.${safe},slug.eq.${idOrSlug.replace(/[,%()]/g,'')}`).limit(1);
-  if (!includeUnpublished) q = q.eq('status','published');
-  const { data,error } = await q.maybeSingle(); fail(error); return data ? { ...one<Product>(data), categoryName: (data as any).category?.name, brandName: (data as any).brand?.name } : null;
+  const selection = '*,category:categories(name),brand:brands(name)';
+  let { data,error } = await supabase.from('products').select(selection).eq('id',safe).maybeSingle();
+  fail(error);
+  if (!data) {
+    let slugQuery = supabase.from('products').select(selection).eq('slug',idOrSlug).limit(1);
+    if (!includeUnpublished) slugQuery = slugQuery.eq('status','published');
+    const result = await slugQuery.maybeSingle(); data = result.data; error = result.error; fail(error);
+  }
+  if (data && !includeUnpublished && data.status !== 'published') return null;
+  return data ? mapProduct(data) : null;
 }
 export async function saveProduct(productId: string, payload: Omit<Product,'id'|'createdAt'|'updatedAt'>, isNew: boolean): Promise<void> {
   const mapped = clean(toSnake(payload) as Row); delete mapped.category_name; delete mapped.brand_name; if (mapped.brand_id === '') mapped.brand_id = null;\n  const dbPayload = { ...mapped, id: sanitizeId(productId), updated_at: new Date().toISOString() };
@@ -76,7 +99,7 @@ export async function deleteProduct(productId: string): Promise<void> {
 }
 export async function listProductVariants(productId: string): Promise<ProductVariant[]> {
   const { data,error } = await supabase.from('product_variants').select('*').eq('product_id',sanitizeId(productId)).order('format_label').limit(100);
-  fail(error); return rows<ProductVariant>(data);
+  fail(error); return (data || []).map(mapVariant);
 }
 export async function syncProductRollupFromVariants(productId: string): Promise<void> {
   const variants = await listProductVariants(productId);
