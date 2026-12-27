@@ -4,14 +4,11 @@ import {
   AnalyticsIcon,
   ArrowIcon,
   CloseIcon,
-  CustomersIcon,
   InventoryIcon,
   LogOutIcon,
   MenuIcon,
-  OrdersIcon,
   PackageIcon,
   SettingsIcon,
-  TagIcon,
 } from '../../icons/JumoIcons.tsx';
 import { useAuth } from '../../hooks/useAuth.tsx';
 import { Button } from '../ui/Primitives.tsx';
@@ -23,12 +20,9 @@ interface AdminLayoutProps {
 }
 
 const ADMIN_NAV = [
-  { to: '/admin', label: 'Tableau de bord', Icon: AnalyticsIcon },
+  { to: '/admin', label: 'Vue d’ensemble', Icon: AnalyticsIcon },
   { to: '/admin/produits', label: 'Produits & médias', Icon: PackageIcon },
-  { to: '/admin/commandes', label: 'Commandes', Icon: OrdersIcon },
-  { to: '/admin/stocks', label: 'Stocks & lots', Icon: InventoryIcon },
-  { to: '/admin/clients', label: 'Clients', Icon: CustomersIcon },
-  { to: '/admin/promotions', label: 'Promotions & avis', Icon: TagIcon },
+  { to: '/admin/stocks', label: 'Stocks & variantes', Icon: InventoryIcon },
   { to: '/admin/parametres', label: 'Paramètres', Icon: SettingsIcon },
 ];
 
