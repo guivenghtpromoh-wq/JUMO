@@ -27,6 +27,7 @@ export const AdminSettings: React.FC = () => {
     announcementEnabled: settings.announcementEnabled ?? false,
     defaultLanguage: (settings.defaultLanguage || 'fr') as Language,
     supportEmail: settings.supportEmail || '',
+    whatsappPhone: settings.whatsappPhone || '50955362378',
   });
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -52,6 +53,7 @@ export const AdminSettings: React.FC = () => {
       announcementEnabled: settings.announcementEnabled ?? false,
       defaultLanguage: (settings.defaultLanguage || 'fr') as Language,
       supportEmail: settings.supportEmail || '',
+      whatsappPhone: settings.whatsappPhone || '50955362378',
     });
   }, [settings]);
 
@@ -91,6 +93,11 @@ export const AdminSettings: React.FC = () => {
 
   const handleSaveSettings = async (event: React.FormEvent) => {
     event.preventDefault();
+    const whatsappPhone = form.whatsappPhone.replace(/\D/g, '');
+    if (whatsappPhone.length < 8 || whatsappPhone.length > 15) {
+      toast.push('Saisissez un numéro WhatsApp international valide.', 'error');
+      return;
+    }
     setSavingSettings(true);
     try {
       await saveStoreSettings({
@@ -101,6 +108,7 @@ export const AdminSettings: React.FC = () => {
         currency: 'HTG',
         defaultLanguage: form.defaultLanguage,
         supportEmail: form.supportEmail.trim(),
+        whatsappPhone,
         taxRatePercent: settings.taxRatePercent ?? 0,
         catalogSeeded: settings.catalogSeeded ?? false,
       });
@@ -267,6 +275,7 @@ export const AdminSettings: React.FC = () => {
           <Input label="Signature" value={form.tagline} onChange={(event) => setForm({ ...form, tagline: event.target.value })} />
         </div>
         <Input label="E-mail de contact" type="email" value={form.supportEmail} onChange={(event) => setForm({ ...form, supportEmail: event.target.value })} />
+        <Input label="WhatsApp du vendeur (format international)" type="tel" inputMode="tel" placeholder="50955362378" value={form.whatsappPhone} onChange={(event) => setForm({ ...form, whatsappPhone: event.target.value })} required hint="Indicatif pays + numéro, sans obligation d’ajouter le signe +." />
         <Input label="Texte de l’annonce" value={form.announcementText} onChange={(event) => setForm({ ...form, announcementText: event.target.value })} />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <label className="flex min-h-11 items-center gap-3 text-sm text-[#D9DEE1]">
