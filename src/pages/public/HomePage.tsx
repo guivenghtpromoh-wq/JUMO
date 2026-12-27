@@ -1,5 +1,4 @@
 import React from 'react';
-import { Whey3DShowcase } from '../../components/product/Whey3DShowcase.tsx';
 import { ArrowIcon } from '../../icons/JumoIcons.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
@@ -50,9 +49,6 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-[610px] jumo-hero-stagger">
-            {presentationProduct?.productType === 'nutrition' && presentationProduct.primaryImageUrl ? (
-              <Whey3DShowcase productName={presentationProduct.name} />
-            ) : (
               <div className="relative aspect-[5/5.2] overflow-hidden rounded-[28px] border border-white/10 bg-[#191D21] shadow-2xl">
                 {presentationProduct ? <ImageWithFallback src={presentationProduct.primaryImageUrl} alt={presentationProduct.name} className="h-full w-full object-contain p-7 sm:p-10" /> : (
                   <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_42%,rgba(200,255,61,0.12),transparent_48%),linear-gradient(145deg,#202429,#101214)]">
@@ -68,7 +64,6 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                   <p className="mt-2 text-2xl font-extrabold text-white">{presentationProduct ? presentationProduct.name : 'Produits publiés par le vendeur.'}</p>
                 </div>
               </div>
-            )}
           </div>
         </div>
       </section>
