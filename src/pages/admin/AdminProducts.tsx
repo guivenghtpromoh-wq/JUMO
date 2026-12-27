@@ -293,8 +293,8 @@ export const AdminProducts: React.FC = () => {
       const uploadedMedia = media.filter((item) =>
         item.url.startsWith('/api/media/') || item.url.includes('/storage/v1/object/public/'),
       );
-      await Promise.all(uploadedMedia.map((item) => deleteUploadedMedia(item.url)));
       await deleteProduct(p.id);
+      const cleanup = await Promise.allSettled(uploadedMedia.map((item) => deleteUploadedMedia(item.url)));
       if (firebaseUser) {
         await writeAuditLog({
           actorUid: firebaseUser.uid,
@@ -306,9 +306,14 @@ export const AdminProducts: React.FC = () => {
         });
       }
       await Promise.all([load(), refreshCatalog()]);
-      toast.push('Produit supprimé.', 'success');
-    } catch {
-      toast.push('Erreur lors de la suppression.', 'error');
+      const cleanupFailed = cleanup.some((result) => result.status === 'rejected');
+      toast.push(
+        cleanupFailed ? 'Produit supprimé. Certains fichiers médias restent à nettoyer.' : 'Produit supprimé.',
+        cleanupFailed ? 'warning' : 'success',
+      );
+    } catch (error) {
+      console.error('Product deletion failed:', error);
+      toast.push('Erreur lors de la suppression du produit.', 'error');
     }
   };
 
