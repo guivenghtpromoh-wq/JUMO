@@ -377,9 +377,10 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
         <div className="min-h-screen bg-[#101214] text-[#F5F5F5] flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-[#202429] border border-[#343A40] rounded-lg p-6 text-center">
             <h1 className="text-xl font-bold mb-2">Une erreur est survenue</h1>
-            <p className="text-sm text-[#A5ABB0] mb-5">
-              L’interface a rencontré un incident inattendu. Vous pouvez recharger la page pour reprendre.
+            <p className="text-sm text-[#A5ABB0] mb-3">
+              L’interface a rencontré un incident inattendu. Le détail technique ci-dessous aidera à corriger le problème.
             </p>
+            <pre className="mb-5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-[#E35D5B]/30 bg-black/30 p-3 text-left text-xs text-[#F5B7B5]">{this.state.message || 'Erreur non précisée'}</pre>
             <Button onClick={() => window.location.reload()}>Recharger la page</Button>
           </div>
         </div>
