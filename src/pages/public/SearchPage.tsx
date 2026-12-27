@@ -3,7 +3,7 @@ import { CloseIcon, SearchIcon } from '../../icons/JumoIcons.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
 import { ProductCard } from '../../components/product/ProductCard.tsx';
-import { Button, Input } from '../../components/ui/Primitives.tsx';
+import { Button, Input, Skeleton } from '../../components/ui/Primitives.tsx';
 
 interface SearchPageProps {
   params: URLSearchParams;
@@ -23,7 +23,7 @@ function loadHistory(): string[] {
 }
 
 export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
-  const { products, categories } = useStore();
+  const { products, categories, loadingCatalog, catalogError, refreshCatalog } = useStore();
   const [term, setTerm] = useState(params.get('q') || '');
   const [cat, setCat] = useState('');
   const [history, setHistory] = useState<string[]>(() => loadHistory());
@@ -49,6 +49,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
   const results = useMemo(() => {
     const q = term.trim().toLowerCase();
     return products.filter((p) => {
+      if (p.status !== 'published') return false;
       if (cat && p.categoryId !== cat) return false;
       if (!q) return false;
       const hay = [
@@ -84,6 +85,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
       </h1>
 
       <form
+        role="search"
         onSubmit={(e) => {
           e.preventDefault();
           saveQuery(term);
@@ -177,12 +179,23 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
         </div>
       )}
 
-      {!term.trim() ? (
-        <div className="bg-[#202429] border border-[#343A40] rounded-lg p-10 text-center text-sm text-[#A5ABB0]">
+      {catalogError && (
+        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-[#E35D5B]/40 bg-[#E35D5B]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-[#F5F5F5]">{catalogError}</p>
+          <Button variant="secondary" size="sm" onClick={() => void refreshCatalog()}>Réessayer</Button>
+        </div>
+      )}
+
+      {loadingCatalog ? (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-[360px] rounded-2xl" />)}
+        </div>
+      ) : !term.trim() ? (
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] px-5 py-12 text-center text-sm text-[#A5ABB0] sm:px-10">
           Saisissez un mot-clé pour afficher instantanément les produits correspondants.
         </div>
       ) : results.length === 0 ? (
-        <div className="bg-[#202429] border border-[#343A40] rounded-lg p-10 text-center">
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] px-5 py-12 text-center sm:px-10">
           <h2 className="text-base font-semibold text-[#F5F5F5]">
             Aucun résultat pour « {term} »
           </h2>
@@ -196,7 +209,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {results.map((p) => (
             <ProductCard key={p.id} product={p} onOpen={(slug) => navigate(`/produit/${slug}`)} />
           ))}
