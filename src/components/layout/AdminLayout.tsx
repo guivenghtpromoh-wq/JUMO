@@ -86,7 +86,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
             Connectez-vous avec votre compte administrateur autorisé pour accéder à la gestion de la boutique.
           </p>
           <Button className="w-full" onClick={() => navigate('/admin/bootstrap')}>
-            Créer le compte administrateur
+            Se connecter à l’administration
           </Button>
           <Button variant="ghost" className="w-full" onClick={() => navigate('/')}>
             Retour à la boutique
