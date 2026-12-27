@@ -49,6 +49,7 @@ export const AdminProducts: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [saving, setSaving] = useState(false);
+  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
 
   const [form, setForm] = useState({
     name: '',
@@ -124,6 +125,7 @@ export const AdminProducts: React.FC = () => {
 
   const openCreate = () => {
     setEditing(null);
+    setCoverImageFile(null);
     setForm({
       name: '',
       slug: '',
@@ -156,6 +158,7 @@ export const AdminProducts: React.FC = () => {
 
   const openEdit = (p: Product) => {
     setEditing(p);
+    setCoverImageFile(null);
     setForm({
       name: p.name,
       slug: p.slug,
@@ -243,6 +246,20 @@ export const AdminProducts: React.FC = () => {
         },
         !editing,
       );
+      if (coverImageFile) {
+        const uploaded = await uploadMediaWithProgress(coverImageFile, id, setUploadPct);
+        if (uploaded.kind !== 'image') throw new Error('Le fichier sélectionné doit être une image.');
+        await addProductMedia(id, {
+          kind: 'image',
+          url: uploaded.url,
+          alt: parsed.data.name,
+          mimeType: uploaded.mimeType,
+          sizeBytes: uploaded.sizeBytes,
+          sortOrder: 0,
+        });
+        await saveProduct(id, { ...parsed.data, primaryImageUrl: uploaded.url }, false);
+        setCoverImageFile(null);
+      }
       if (supabaseUser) {
         await writeAuditLog({
           actorUid: supabaseUser.id,
@@ -615,6 +632,14 @@ export const AdminProducts: React.FC = () => {
           </div>
           <Input label="Sous-titre" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
           <Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
+          <section className="space-y-3 rounded-lg border border-[#343A40] bg-[#101214] p-4">
+            <div><h3 className="text-sm font-semibold text-[#F5F5F5]">Photo principale</h3><p className="mt-1 text-xs text-[#A5ABB0]">Prends une photo avec ton téléphone ou choisis une image dans ta galerie. Aucune URL à saisir.</p></div>
+            {coverImageFile ? <div className="flex items-center gap-3"><img src={URL.createObjectURL(coverImageFile)} alt="Aperçu de la photo choisie" className="h-20 w-20 rounded-md object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-sm text-white">{coverImageFile.name}</p><p className="text-xs text-[#A5ABB0]">{(coverImageFile.size / 1024 / 1024).toFixed(2)} Mo</p></div><button type="button" onClick={() => setCoverImageFile(null)} className="text-sm text-[#E35D5B]">Retirer</button></div> : form.primaryImageUrl ? <div className="flex items-center gap-3"><ImageWithFallback src={form.primaryImageUrl} alt={form.name || 'Photo principale'} className="h-20 w-20 rounded-md object-cover" /><span className="text-xs text-[#A5ABB0]">Photo actuelle</span></div> : <p className="text-xs text-[#818A91]">Aucune photo sélectionnée.</p>}
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md bg-[#C8FF3D] px-4 text-sm font-semibold text-[#101214]">Choisir dans la galerie<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => { const selected=e.target.files?.[0]; if(selected) setCoverImageFile(selected); e.target.value=''; }} /></label>
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-[#343A40] px-4 text-sm font-semibold text-white">Prendre une photo<input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { const selected=e.target.files?.[0]; if(selected) setCoverImageFile(selected); e.target.value=''; }} /></label>
+            </div>
+          </section>
           {(categories.filter((category) => category.isActive).length === 0 || brands.filter((brand) => brand.isActive).length === 0) && (
             <div className="rounded-xl border border-[#E5B64A]/25 bg-[#E5B64A]/[0.06] p-3 text-xs leading-5 text-[#D9DEE1]">
               Ajoutez au moins une catégorie et une marque avant de publier une fiche.
