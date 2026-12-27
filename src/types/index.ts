@@ -149,7 +149,7 @@ export interface ProductMedia {
 export interface InventoryMovement {
   id: string;
   productId: string;
-  variantId: string;
+  variantId: string | null;
   sku?: string;
   productName?: string;
   delta: number;
