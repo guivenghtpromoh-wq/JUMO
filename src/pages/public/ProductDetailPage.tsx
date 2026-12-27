@@ -15,6 +15,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   const [media, setMedia] = useState<ProductMedia[]>([]);
   const [selected, setSelected] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [shareFeedback, setShareFeedback] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -48,6 +49,24 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   useSeo({
     title: product ? `${product.name} — JUMO` : 'Produit — JUMO',
     description: product?.description?.slice(0, 155) || 'Consultez les détails et le prix des produits JUMO.',
+    canonicalUrl: `${window.location.origin}/produit/${encodeURIComponent(slug)}`,
+    jsonLd: product ? {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: product.description || product.subtitle || `${product.name} — JUMO`,
+      image: product.primaryImageUrl ? [product.primaryImageUrl] : undefined,
+      sku: product.id,
+      brand: product.brandName ? { '@type': 'Brand', name: product.brandName } : undefined,
+      category: product.categoryName,
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'HTG',
+        price: (product.priceCents / 100).toFixed(2),
+        availability: product.totalStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        url: `${window.location.origin}/produit/${encodeURIComponent(slug)}`,
+      },
+    } : null,
   });
 
   const relatedProducts = useMemo(() => {
@@ -82,6 +101,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   const price = formatMoney(product.priceCents, currency, language);
   const message = `Bonjour, je suis intéressé(e) par le produit « ${product.name} » au prix affiché de ${price}. Est-il disponible ? Voici le lien : ${window.location.href}`;
   const whatsappUrl = `https://wa.me/${sellerWhatsApp}?text=${encodeURIComponent(message)}`;
+  const handleShare = async () => {
+    const shareData = { title: `${product.name} — JUMO`, text: `Découvrez ${product.name} sur JUMO.`, url: window.location.href };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(window.location.href);
+        setShareFeedback('Lien copié');
+        return;
+      }
+      window.prompt('Copiez le lien du produit :', window.location.href);
+    } catch (error) {
+      if (error instanceof Error && error.name !== 'AbortError') setShareFeedback('Partage indisponible sur cet appareil');
+    }
+  };
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-9 lg:px-8 lg:py-14">
@@ -179,6 +215,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
                 Contacter le vendeur sur WhatsApp <span aria-hidden="true">↗</span>
               </a>
             ) : <button type="button" disabled className="min-h-14 w-full cursor-not-allowed rounded-xl bg-[#292E32] px-5 text-sm font-bold text-[#7F8991]">Produit indisponible</button>}
+            <button type="button" onClick={() => void handleShare()} className="flex min-h-12 w-full items-center justify-center rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-[#C8FF3D]/60 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8FF3D]">
+              {shareFeedback || 'Partager ce produit'}
+            </button>
             <p className="text-center text-xs leading-5 text-[#7F8991]">La disponibilité, le prix final et les modalités d’achat sont à confirmer directement avec le vendeur.</p>
           </div>
         </div>
