@@ -75,14 +75,18 @@ export const AdminSettings: React.FC = () => {
 
   const logAction = async (action: string, targetType: string, targetId: string, details: string) => {
     if (!firebaseUser) return;
-    await writeAuditLog({
-      actorUid: firebaseUser.uid,
-      actorEmail: firebaseUser.email || undefined,
-      action,
-      targetType,
-      targetId,
-      details,
-    });
+    try {
+      await writeAuditLog({
+        actorUid: firebaseUser.uid,
+        actorEmail: firebaseUser.email || undefined,
+        action,
+        targetType,
+        targetId,
+        details,
+      });
+    } catch (error) {
+      console.error('Audit log write failed:', error);
+    }
   };
 
   const handleSaveSettings = async (event: React.FormEvent) => {
