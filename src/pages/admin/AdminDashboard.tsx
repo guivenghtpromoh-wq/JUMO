@@ -123,7 +123,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
   }
 
   const kpis = [
-    { label: 'Produits au catalogue', value: stats.total, note: 'Tous les statuts' },
+    { label: 'Produits au catalogue', value: stats.total, note: 'Produits chargés, tous statuts' },
     { label: 'Produits publiés', value: stats.published, note: 'Visibles sur le site public' },
     { label: 'À compléter', value: stats.drafts, note: 'Brouillons à vérifier' },
     { label: 'Stock déclaré', value: stats.totalStock, note: 'Unités selon les variantes' },
@@ -194,7 +194,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
         <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6">
           <div>
             <h2 className="text-base font-bold text-white">Produits par catégorie</h2>
-            <p className="mt-1 text-xs text-[#7F8991]">Les catégories sans produit ne sont pas représentées.</p>
+            <p className="mt-1 text-xs text-[#7F8991]">Top 8 des catégories par nombre de produits.</p>
           </div>
           {categoryData.length === 0 ? (
             <div className="flex h-64 items-center justify-center text-center text-sm text-[#8E989F]">Aucune catégorie avec produit à afficher.</div>
