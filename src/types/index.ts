@@ -1,4 +1,4 @@
-import type { Timestamp } from 'firebase/firestore';
+export type Timestamp = string | null;
 
 export type Language = 'fr' | 'en';
 export type Currency = 'EUR' | 'USD' | 'CAD' | 'HTG';
