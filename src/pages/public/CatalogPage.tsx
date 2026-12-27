@@ -209,7 +209,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
 
       <div className="grid grid-cols-2 gap-3">
         <Input
-          label="Prix min"
+          label="Prix minimum (HTG)"
           type="number"
           min="0"
           value={minPrice}
@@ -220,7 +220,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
           placeholder="0"
         />
         <Input
-          label="Prix max"
+          label="Prix maximum (HTG)"
           type="number"
           min="0"
           value={maxPrice}
@@ -261,7 +261,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           {compareList.length > 0 && (
             <Button variant="secondary" size="sm" onClick={() => setCompareOpen(true)}>
               <ScaleIcon size={16} />
@@ -272,19 +272,21 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
             variant="secondary"
             size="sm"
             className="lg:hidden"
+            aria-expanded={showFiltersMobile}
+            aria-controls="catalog-mobile-filters"
             onClick={() => setShowFiltersMobile((v) => !v)}
           >
             <FilterIcon size={16} />
-            Filtres
+            {showFiltersMobile ? 'Masquer les filtres' : 'Filtres'}
           </Button>
           <select
             aria-label="Trier les produits"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="h-10 rounded-md bg-[#202429] border border-[#343A40] px-3 text-xs font-medium text-[#F5F5F5] outline-none focus:border-[#C8FF3D]"
+            className="h-11 min-w-0 flex-1 rounded-md border border-[#343A40] bg-[#202429] px-3 text-xs font-medium text-[#F5F5F5] outline-none focus:border-[#C8FF3D] sm:flex-none"
           >
             <option value="featured">Sélection JUMO</option>
-            <option value="bestsellers">Meilleures ventes</option>
+            <option value="bestsellers">Sélection du vendeur</option>
             <option value="price-asc">Prix croissant</option>
             <option value="price-desc">Prix décroissant</option>
             <option value="protein-desc">Protéines / dose (décroissant)</option>
@@ -293,13 +295,13 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
       </div>
 
       {showFiltersMobile && (
-        <div className="lg:hidden mb-6 bg-[#202429] border border-[#343A40] rounded-lg p-5">
+        <div id="catalog-mobile-filters" hidden={!showFiltersMobile} className="mb-6 rounded-2xl border border-[#343A40] bg-[#191D21] p-4 sm:p-5 lg:hidden">
           {FilterControls}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <aside className="hidden lg:block lg:col-span-3 sticky top-24 bg-[#202429] border border-[#343A40] rounded-lg p-5">
+        <aside className="sticky top-24 hidden rounded-2xl border border-[#343A40] bg-[#191D21] p-5 lg:col-span-3 lg:block">
           <h2 className="text-sm font-semibold text-[#F5F5F5] mb-4">Filtrer</h2>
           {FilterControls}
         </aside>
@@ -321,7 +323,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
               ))}
             </div>
           ) : paged.length === 0 ? (
-            <div className="bg-[#202429] border border-[#343A40] rounded-lg p-12 text-center">
+            <div className="rounded-2xl border border-[#343A40] bg-[#191D21] px-5 py-12 text-center sm:px-10">
               <h3 className="text-lg font-semibold text-[#F5F5F5]">Aucun produit trouvé</h3>
               <p className="text-sm text-[#A5ABB0] mt-2">
                 Ajustez vos filtres ou réinitialisez votre recherche pour parcourir tout le catalogue.
@@ -347,7 +349,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
               </div>
 
               {totalPages > 1 && (
-                <div className="mt-10 flex items-center justify-center gap-2">
+                <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
                   <Button
                     variant="secondary"
                     size="sm"
