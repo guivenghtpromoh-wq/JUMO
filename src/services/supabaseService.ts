@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase.ts';
 import { sanitizeId } from '../lib/format.ts';
-import type { AuditLog, Brand, Category, InventoryMovement, InventoryReason, Product, ProductMedia, ProductVariant, StoreSettings } from '../types/index.ts';
+import type { AuditLog, Brand, Category, ContactMessage, InventoryMovement, InventoryReason, Product, ProductMedia, ProductVariant, StoreSettings } from '../types/index.ts';
 
 type Row = Record<string, unknown>;
 const toSnake = (value: unknown): unknown => {
@@ -141,4 +141,16 @@ export async function addProductMedia(productId:string,media:Omit<ProductMedia,'
 }
 export async function deleteProductMedia(productId:string,mediaId:string):Promise<void>{
   const {error}=await supabase.from('product_media').delete().eq('id',sanitizeId(mediaId)).eq('product_id',sanitizeId(productId)); fail(error);
+}
+
+
+export async function listContactMessages(max = 100): Promise<ContactMessage[]> {
+  const { data, error } = await supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(max);
+  fail(error);
+  return rows<ContactMessage>(data);
+}
+
+export async function updateContactMessageStatus(messageId: string, status: ContactMessage['status']): Promise<void> {
+  const { error } = await supabase.from('contact_messages').update({ status }).eq('id', sanitizeId(messageId));
+  fail(error);
 }
