@@ -64,7 +64,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
       <header className="sticky top-0 z-40 border-b border-[#343A40] bg-[#101214]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[72px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-20 lg:px-8">
           <div className="flex shrink-0 items-center gap-3">
-            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#F5F5F5] transition-colors hover:bg-[#202429] lg:hidden">
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} aria-controls="jumo-mobile-menu" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#F5F5F5] transition-colors hover:bg-[#202429] focus-visible:outline-2 focus-visible:outline-[#C8FF3D] lg:hidden">
               <MenuIcon size={22} />
             </button>
             <button type="button" onClick={() => go('/')} aria-label="JUMO — Accueil" className="rounded focus-visible:outline-2 focus-visible:outline-[#C8FF3D]">
@@ -95,7 +95,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
       {menuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Menu mobile">
           <button type="button" aria-label="Fermer le menu" onClick={() => setMenuOpen(false)} className="absolute inset-0 bg-black/70" />
-          <div className="jumo-drawer relative flex h-full w-[min(360px,90vw)] flex-col border-r border-[#343A40] bg-[#101214] shadow-2xl">
+          <div id="jumo-mobile-menu" className="jumo-drawer relative flex h-full w-[min(360px,90vw)] flex-col border-r border-[#343A40] bg-[#101214] shadow-2xl">
             <div className="flex h-[72px] items-center justify-between border-b border-[#343A40] px-5">
               <JumoLogo variant="horizontal" tone="dark-bg" height={25} />
               <button type="button" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#A5ABB0] hover:bg-[#202429] hover:text-white">
