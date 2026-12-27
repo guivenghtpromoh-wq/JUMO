@@ -1,6 +1,5 @@
 import React from 'react';
 import { ArrowIcon } from '../../icons/JumoIcons.tsx';
-import { JUMO_ASSETS } from '../../data/initialCatalog.ts';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
 import { ProductCard } from '../../components/product/ProductCard.tsx';
@@ -19,14 +18,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
     description: 'Découvrez les produits JUMO, consultez les prix et contactez directement le vendeur sur WhatsApp pour vérifier la disponibilité.',
   });
 
-  const categoryFallback = [
-    { id: 'whey-isolate', slug: 'whey-isolate', name: 'Whey Isolate', imageUrl: JUMO_ASSETS.wheyIsolate },
-    { id: 'whey-concentrate', slug: 'whey-concentrate', name: 'Whey Concentrate', imageUrl: JUMO_ASSETS.wheyConcentrate },
-    { id: 'casein', slug: 'casein', name: 'Caséine', imageUrl: JUMO_ASSETS.caseinNight },
-    { id: 'plant-protein', slug: 'plant-protein', name: 'Protéine végétale', imageUrl: JUMO_ASSETS.plantProtein },
-    { id: 'mass-gainer', slug: 'mass-gainer', name: 'Mass Gainer', imageUrl: JUMO_ASSETS.massGainer },
-  ];
-  const visibleCategories = categories.length ? categories : categoryFallback;
+  const visibleCategories = categories;
 
   return (
     <div className="overflow-hidden">
@@ -54,10 +46,10 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           <div className="relative mx-auto w-full max-w-[610px] jumo-enter">
             <div className="absolute -inset-4 rounded-[34px] border border-[#C8FF3D]/15 rotate-3" />
             <div className="relative aspect-[5/5.2] overflow-hidden rounded-[28px] border border-white/10 bg-[#191D21] shadow-2xl">
-              <ImageWithFallback src={JUMO_ASSETS.heroLineup} alt="Sélection de produits JUMO" loading="eager" className="h-full w-full object-cover transition-transform duration-1000 hover:scale-[1.035]" containerClassName="h-full w-full" />
+              <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_42%,rgba(200,255,61,0.12),transparent_48%),linear-gradient(145deg,#202429,#101214)]"><div className="max-w-xs px-8 text-center"><div className="mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-3xl border border-[#C8FF3D]/30 bg-[#C8FF3D]/10 text-4xl font-black text-[#C8FF3D]">J</div><p className="text-xs font-bold uppercase tracking-[0.24em] text-[#C8FF3D]">JUMO</p><p className="mt-3 text-sm leading-6 text-[#A5ABB0]">Votre prochain produit sera présenté ici.</p></div></div>
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent p-6 pt-24">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D]">Collection JUMO</p>
-                <p className="mt-2 text-2xl font-extrabold text-white">La qualité, en toute transparence.</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D]">Catalogue officiel</p>
+                <p className="mt-2 text-2xl font-extrabold text-white">Uniquement les produits publiés par le vendeur.</p>
               </div>
             </div>
           </div>
@@ -69,7 +61,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           <div><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#C8FF3D]">Parcourir</p><h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Explorer par catégorie</h2><p className="mt-2 text-sm text-[#929BA3]">Trouvez rapidement ce que vous recherchez.</p></div>
           <button onClick={() => navigate('/catalogue')} className="hidden text-sm font-bold text-[#C8FF3D] hover:underline sm:block">Tout voir →</button>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+        {visibleCategories.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
           {visibleCategories.slice(0, 5).map((category, index) => (
             <button key={category.id} onClick={() => navigate(`/catalogue?cat=${category.slug}`)} className="group relative aspect-[0.88] overflow-hidden rounded-2xl border border-white/10 bg-[#191D21] text-left">
               <ImageWithFallback src={category.imageUrl} alt={category.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
@@ -77,7 +69,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               <div className="absolute inset-x-0 bottom-0 p-4"><span className="text-[10px] font-bold uppercase tracking-widest text-[#C8FF3D]">0{index + 1}</span><h3 className="mt-1 text-sm font-extrabold text-white sm:text-base">{category.name}</h3></div>
             </button>
           ))}
-        </div>
+        </div> : <p className="rounded-xl border border-dashed border-white/10 px-5 py-8 text-sm text-[#929BA3]">Les catégories seront affichées ici après leur création par l'administrateur.</p>}
       </section>
 
       <section className="border-y border-white/5 bg-[#0B0D0F] py-16 lg:py-20">
