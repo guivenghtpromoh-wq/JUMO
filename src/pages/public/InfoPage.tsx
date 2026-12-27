@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { JUMO_ASSETS } from '../../data/initialCatalog.ts';
+import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
 import { contactSchema } from '../../lib/validation.ts';
 import { submitContactMessage } from '../../services/firestoreService.ts';
@@ -112,6 +112,8 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
 };
 
 export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
+  const { products } = useStore();
+  const presentationProduct = products.find((product) => product.status === 'published' && product.primaryImageUrl);
   const toast = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -154,7 +156,7 @@ export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
       <div className="max-w-[900px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <h1 className="text-[32px] font-bold text-[#F5F5F5] mb-2">Contact</h1>
         <p className="text-sm text-[#A5ABB0] mb-8">
-          Une question sur un produit, une commande ou un partenariat ? Envoyez-nous un message directement.
+          Une question sur un produit ou un partenariat ? Envoyez-nous un message directement.
         </p>
         <form onSubmit={handleSubmit} className="bg-[#202429] border border-[#343A40] rounded-lg p-6 sm:p-8 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -176,9 +178,9 @@ export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
         <p className="text-base text-[#A5ABB0]">{content.subtitle}</p>
       </div>
 
-      {slug === 'a-propos' && (
-        <div className="aspect-[16/9] rounded-lg overflow-hidden border border-[#343A40]">
-          <ImageWithFallback src={JUMO_ASSETS.heroLineup} alt="Gamme JUMO" />
+      {slug === 'a-propos' && presentationProduct && (
+        <div className="aspect-[16/9] rounded-lg overflow-hidden border border-[#343A40] bg-[#191D21]">
+          <ImageWithFallback src={presentationProduct.primaryImageUrl} alt={presentationProduct.name} className="h-full w-full object-cover" />
         </div>
       )}
 
