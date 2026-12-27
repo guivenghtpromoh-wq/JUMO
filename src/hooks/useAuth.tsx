@@ -78,11 +78,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signIn = async () => {
-    const email = window.prompt('Adresse e-mail administrateur');
-    if (!email) return;
-    if (email.trim().toLowerCase() !== ADMIN_EMAIL) {
-      throw new Error('Cette adresse ne possède pas les droits administrateur.');
-    }
     const { error } = await supabase.auth.signInWithOtp({
       email: ADMIN_EMAIL,
       options: { emailRedirectTo: `${window.location.origin}/admin`, shouldCreateUser: true },
