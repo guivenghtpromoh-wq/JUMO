@@ -77,11 +77,23 @@ export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
   const presentationProduct = products.find((product) => product.status === 'published' && product.primaryImageUrl);
   const isContact = slug === 'contact';
   const content = INFO_CONTENT[slug] || INFO_CONTENT['a-propos'];
+  const isKnownPage = isContact || Object.prototype.hasOwnProperty.call(INFO_CONTENT, slug);
 
   useSeo({
-    title: `${isContact ? 'Contact' : content.title} — JUMO`,
-    description: isContact ? 'Contactez directement le vendeur JUMO sur WhatsApp.' : content.subtitle,
+    title: `${isContact ? 'Contact' : isKnownPage ? content.title : 'Page introuvable'} — JUMO`,
+    description: isContact ? 'Contactez directement le vendeur JUMO sur WhatsApp.' : isKnownPage ? content.subtitle : 'Cette page ne fait pas partie des informations publiques JUMO.',
   });
+
+  if (!isKnownPage) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
+        <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#C8FF3D]">JUMO · Informations</p>
+        <h1 className="mt-3 text-3xl font-extrabold text-white">Page introuvable</h1>
+        <p className="mt-3 text-sm leading-6 text-[#A5ABB0]">Cette page n’existe pas ou n’est plus disponible.</p>
+        <Button className="mt-6" onClick={() => navigate('/infos/a-propos')}>Voir les informations</Button>
+      </div>
+    );
+  }
 
   if (isContact) {
     return (
