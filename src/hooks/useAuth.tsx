@@ -10,6 +10,8 @@ interface AuthContextValue {
   profile: UserProfile | null;
   authReady: boolean;
   isAdmin: boolean;
+  aalLevel: 'aal1' | 'aal2' | null;
+  refreshAssurance: () => Promise<'aal1' | 'aal2' | null>;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -17,78 +19,67 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function toProfile(user: User | null): UserProfile | null {
+  if (!user) return null;
+  return {
+    uid: user.id,
+    displayName: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Administrateur',
+    photoUrl: user.user_metadata?.avatar_url,
+    role: user.email?.toLowerCase() === ADMIN_EMAIL ? 'admin' : 'customer',
+    accountStatus: 'active',
+    preferredLanguage: 'fr',
+    createdAt: user.created_at,
+    updatedAt: user.updated_at,
+  };
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [supabaseUser, setSupabaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [aalLevel, setAalLevel] = useState<'aal1' | 'aal2' | null>(null);
   const isAdmin = supabaseUser?.email?.toLowerCase() === ADMIN_EMAIL;
+
+  const refreshAssurance = useCallback(async () => {
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error) throw error;
+    const level = data.currentLevel === 'aal2' ? 'aal2' : data.currentLevel === 'aal1' ? 'aal1' : null;
+    setAalLevel(level);
+    return level;
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     const { data } = await supabase.auth.getUser();
-    const user = data.user;
-    setSupabaseUser(user);
-    setProfile(user ? {
-      uid: user.id,
-      displayName: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Administrateur',
-      photoUrl: user.user_metadata?.avatar_url,
-      role: user.email?.toLowerCase() === ADMIN_EMAIL ? 'admin' : 'customer',
-      accountStatus: 'active',
-      preferredLanguage: 'fr',
-      createdAt: user.created_at,
-      updatedAt: user.updated_at,
-    } : null);
-  }, []);
+    setSupabaseUser(data.user);
+    setProfile(toProfile(data.user));
+    await refreshAssurance().catch(() => setAalLevel(null));
+  }, [refreshAssurance]);
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       if (!active) return;
       const user = data.session?.user ?? null;
       setSupabaseUser(user);
-      setProfile(user ? {
-        uid: user.id,
-        displayName: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Administrateur',
-        photoUrl: user.user_metadata?.avatar_url,
-        role: user.email?.toLowerCase() === ADMIN_EMAIL ? 'admin' : 'customer',
-        accountStatus: 'active',
-        preferredLanguage: 'fr',
-        createdAt: user.created_at,
-        updatedAt: user.updated_at,
-      } : null);
-      setAuthReady(true);
+      setProfile(toProfile(user));
+      if (user) await refreshAssurance().catch(() => setAalLevel(null));
+      if (active) setAuthReady(true);
     }).catch(() => { if (active) setAuthReady(true); });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       const user = session?.user ?? null;
       setSupabaseUser(user);
-      setProfile(user ? {
-        uid: user.id,
-        displayName: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Administrateur',
-        photoUrl: user.user_metadata?.avatar_url,
-        role: user.email?.toLowerCase() === ADMIN_EMAIL ? 'admin' : 'customer',
-        accountStatus: 'active',
-        preferredLanguage: 'fr',
-        createdAt: user.created_at,
-        updatedAt: user.updated_at,
-      } : null);
+      setProfile(toProfile(user));
+      if (!user) setAalLevel(null);
+      else window.setTimeout(() => { if (active) void refreshAssurance().catch(() => setAalLevel(null)); }, 0);
       setAuthReady(true);
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
-  }, []);
+  }, [refreshAssurance]);
 
   const signIn = async () => {
-    try {
-      window.localStorage.setItem('jumo_admin_login_pending', '1');
-    } catch {
-      // Continue with the direct /admin redirect if browser storage is unavailable.
-    }
-    const { error } = await supabase.auth.signInWithOtp({
-      email: ADMIN_EMAIL,
-      options: { emailRedirectTo: 'https://jumo-vitrine.pages.dev/admin', shouldCreateUser: true },
-    });
-    if (error) throw error;
-    window.alert('Un lien de connexion sécurisé a été envoyé à votre adresse e-mail.');
+    throw new Error('Utilisez la connexion par mot de passe et code Google Authenticator.');
   };
 
   const signOut = async () => {
@@ -97,7 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ supabaseUser, profile, authReady, isAdmin, signIn, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ supabaseUser, profile, authReady, isAdmin, aalLevel, refreshAssurance, signIn, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );
