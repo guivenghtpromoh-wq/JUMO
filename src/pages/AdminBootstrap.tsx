@@ -5,7 +5,7 @@ import { Button, Input } from '../components/ui/Primitives.tsx';
 
 const ADMIN_EMAIL = 'guivenghtpromo@gmail.com';
 
-export const AdminBootstrap: React.FC<{ navigate: (to: string) => void }> = ({ navigate }) => {
+export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean) => void }> = ({ navigate }) => {
   const [email, setEmail] = useState(ADMIN_EMAIL);
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
