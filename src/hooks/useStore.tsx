@@ -26,9 +26,9 @@ interface StoreContextValue {
 const DEFAULT_SETTINGS: StoreSettings = {
   storeName: 'JUMO',
   tagline: 'Fuel Your Potential.',
-  announcementText: 'Livraison standard offerte dès 80,00 € d’achat.',
+  announcementText: 'Découvrez nos produits et contactez directement le vendeur.',
   announcementEnabled: true,
-  currency: 'EUR',
+  currency: 'HTG',
   defaultLanguage: 'fr',
   supportEmail: 'contact@jumo-nutrition.com',
   taxRatePercent: 20,
@@ -68,7 +68,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const loaded = await getStoreSettings();
       if (loaded) {
-        setSettings({ ...DEFAULT_SETTINGS, ...loaded });
+        setSettings({ ...DEFAULT_SETTINGS, ...loaded, currency: 'HTG' });
       }
     } catch (err) {
       console.error('Could not load store settings:', err);
@@ -108,7 +108,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         settings,
         language,
-        currency: settings.currency || 'EUR',
+        currency: 'HTG',
         setLanguage,
         categories,
         brands,
