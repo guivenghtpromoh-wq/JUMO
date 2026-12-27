@@ -639,6 +639,20 @@ export const AdminProducts: React.FC = () => {
                     }}
                   />
                 </label>
+                <label className="h-12 px-4 rounded-md border border-[#343A40] bg-[#101214] text-sm font-semibold text-[#F5F5F5] inline-flex items-center gap-2 cursor-pointer hover:border-[#C8FF3D]">
+                  <ImageUploadIcon size={18} />
+                  <span>Prendre une photo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="sr-only"
+                    onChange={(e) => {
+                      void handleFileUpload(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
                 <label className="h-12 px-4 rounded-md bg-[#101214] border border-[#343A40] text-[#F5F5F5] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer hover:border-[#C8FF3D]">
                   <VideoUploadIcon size={18} />
                   <span>Ajouter une vidéo</span>
