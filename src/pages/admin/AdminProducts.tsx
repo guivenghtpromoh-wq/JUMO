@@ -565,6 +565,12 @@ export const AdminProducts: React.FC = () => {
           </div>
           <Input label="Sous-titre" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
           <Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
+          {(categories.filter((category) => category.isActive).length === 0 || brands.filter((brand) => brand.isActive).length === 0) && (
+            <div className="rounded-xl border border-[#E5B64A]/25 bg-[#E5B64A]/[0.06] p-3 text-xs leading-5 text-[#D9DEE1]">
+              Ajoutez au moins une catégorie et une marque avant de publier une fiche.
+              <button type="button" onClick={() => { setModalOpen(false); navigate('/admin/parametres'); }} className="ml-2 font-bold text-[#C8FF3D] underline underline-offset-2">Gérer les catégories et marques</button>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Select label="Catégorie" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} required>
               <option value="">Choisir une catégorie</option>
