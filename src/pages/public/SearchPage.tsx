@@ -16,7 +16,7 @@ function loadHistory(): string[] {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string').slice(0, 6) : [];
   } catch {
     return [];
   }
@@ -104,7 +104,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
           {term && (
             <button
               type="button"
-              onClick={() => setTerm('')}
+              onClick={() => { setTerm(''); window.history.replaceState({}, '', '/recherche'); }}
               aria-label="Effacer la recherche"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A5ABB0] hover:text-[#F5F5F5] cursor-pointer"
             >
@@ -142,7 +142,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
               <button
                 key={h}
                 type="button"
-                onClick={() => setTerm(h)}
+                onClick={() => { setTerm(h); saveQuery(h); }}
                 className="text-[#C8FF3D] hover:underline cursor-pointer"
               >
                 {h}
