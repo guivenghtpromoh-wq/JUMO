@@ -36,6 +36,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
     title: term ? `Recherche : ${term} — JUMO` : 'Rechercher un produit — JUMO',
     description: 'Recherche instantanée dans le catalogue JUMO par nom, marque, catégorie ou saveur.',
     canonicalUrl: 'https://jumo-vitrine.pages.dev/recherche',
+    robots: 'noindex, follow',
   });
 
   const saveQuery = (value: string) => {
