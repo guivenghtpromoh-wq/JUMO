@@ -1,37 +1,43 @@
-# JUMO — Phase 4 Security Audit
+# JUMO — Production audit (2026-12-27)
 
-**Status: in progress — not certified complete.**  
-**Scope:** production project `JUMO`, Supabase project `slvwmgsoyrzdijcvwvhw`, GitHub branch `refonte-site-vitrine`. This report does not cover the legacy `main` branch or the complete Git object history.
+**Status: production deployed; residual checks documented. No claim of security certification.**
 
-## Verified controls
+## Production state verified
 
-- All ordinary tables in the exposed `public` schema have Row Level Security enabled (0 tables without RLS at the time of this check).
-- Public views checked in `public` use `security_invoker=true` (0 views missing this option).
-- No `SECURITY DEFINER` function in `public` was found executable by `PUBLIC`.
-- Anonymous users have no write access to `public.contact_messages`. The public Contact page redirects to WhatsApp and does not submit database messages. The unused anonymous INSERT grant and visitor insert policy were removed; any future database inserts are restricted to authenticated admins and status `new`.
-- Public catalogue read policies expose published products, related variants/media, active brands/categories, and store settings. Administrative mutations are guarded by the admin policy and AAL2 requirement.
-- The legacy product-level stock adjustment RPC is revoked from `anon` and `authenticated`; variant stock adjustment is the controlled path. Recent migration history includes `jumo_retire_legacy_product_stock_rpc` and `jumo_derive_stock_audit_metadata`.
-- The private bootstrap-token table has RLS enabled and intentionally has no client-facing policies; direct access is restricted by grants.
-- The current Supabase project reports `ACTIVE_HEALTHY`.
+- GitHub repository: `guivenghtpromoh-wq/JUMO`, visibility **private**, default branch `main`.
+- Cloudflare Pages project: `jumo-vitrine`, production branch `main`.
+- Latest production deployment: `0d3eeae5-f29b-45a6-988a-dbc368df492e`; deployment stage `deploy` completed with status `success`.
+- Public site: https://jumo-vitrine.pages.dev
+- Admin route: https://jumo-vitrine.pages.dev/admin
+- Worker API: https://jumo-api.schoolhaiti07.workers.dev
+- Supabase project: `slvwmgsoyrzdijcvwvhw`; project health `ACTIVE_HEALTHY`.
+- Supabase Edge Functions: `jumo-media` ACTIVE (version 5, JWT verification enabled) and `jumo-admin-bootstrap` ACTIVE (version 1; JWT verification disabled intentionally because it validates a one-time bootstrap token in its own code).
+- GitHub Actions Quality run for production commit `97d8c34eb04e89ff1cf3ba725a4cb5c743837913`: completed successfully. Its steps passed exact dependency installation, automated tests, TypeScript/production build, and production dependency audit.
+- The workflow uses read-only repository permissions (`contents: read`).
 
-## Current findings and blockers
+## Security controls already in place
 
-1. **Leaked-password protection is disabled.** Supabase Security Advisor reports `auth_leaked_password_protection` as a warning. Enabling this requires an eligible Supabase plan. No plan upgrade was performed.
-2. **GitHub branch protection is not confirmed enabled.** The available GitHub integration did not expose a usable branch-protection write/read operation during this audit.
-3. **Secret scanning and complete history review are incomplete.** Searches of the active branch did not find several known credential patterns, but this is not proof that the entire Git history is clean. GitHub secret-scanning alerts could not be retrieved through the available integration.
-4. **Browser end-to-end checks remain outstanding.** Admin login with a fresh AAL2 session, Android image upload, image deletion, WhatsApp contact navigation, and unauthorized request rejection have not all been exercised in a real browser session in this audit.
-5. **No public database contact form is currently implemented.** The public contact page uses WhatsApp; if a database-backed form is introduced later, it must be added behind server-side rate limiting and bot protection before enabling anonymous writes.
-6. **Legacy `main` branch is outside this deployment audit and has not been modified.** Its older Firebase configuration and repository history require a separate review before the repository can be declared clean.
+- RLS enabled on ordinary exposed public tables; public catalogue reads are policy-limited.
+- Administrative writes require the admin policy and AAL2.
+- Media upload/delete is handled by the `jumo-media` Edge Function with authentication, role, AAL2, origin, MIME/signature, size, and path checks.
+- Bootstrap token is one-time and expiry-checked; direct client access to its private table is not granted.
+- Legacy product-level stock adjustment RPC has been retired; controlled variant stock adjustment is used.
+- Anonymous database writes to the contact table are disabled; the public contact flow uses WhatsApp.
+- User-confirmed Android functional checks and image upload/deletion checks were completed in the prior test pass. This report does not independently reproduce those actions in a live Android browser session.
 
-## Recent migration sequence checked
+## Items deliberately not changed
 
-- `20261227062208_jumo_restrict_anonymous_table_privileges`
-- `20261227062226_jumo_harden_variant_stock_adjustment`
-- `20261227062304_jumo_harden_authenticated_grants_and_variant_stock`
-- `20261227062640_jumo_derive_stock_audit_metadata`
-- `20261227062935_jumo_retire_legacy_product_stock_rpc`
-- `20261227063246_jumo_remove_unneeded_anonymous_contact_insert`
+1. **Supabase leaked-password protection** remains disabled. Supabase Security Advisor reports `auth_leaked_password_protection` as a warning. Enabling it requires an eligible paid Supabase plan; the user requested that this plan-gated item be left unchanged.
+2. **GitHub branch protection/rulesets** could not be verified or configured through the connected GitHub integration. The private-repository ruleset endpoint returned HTTP 403 with GitHub's message that an upgrade to GitHub Pro or making the repository public is required. The repository remains private; no plan upgrade or visibility change was made.
+3. **GitHub native secret-scanning alerts and a complete historical secret scan** were not accessible through the current integration. A previous Gitleaks scan passed for its recorded run, but this is not proof that every historical object and alert is clear.
+4. **Live browser/Android end-to-end checks** were not executable from the connected repository and cloud-account tools. The user's earlier confirmation of Android testing is retained as user-reported validation, not represented as a fresh automated test.
 
-## Completion criteria
+## Current Supabase Advisor finding
 
-Phase 4 must remain open until the external plan/security settings are resolved or explicitly accepted as residual risks, GitHub branch protection and secret-scanning/history review are verified, and the real browser checks are completed. No claim of complete security or zero vulnerabilities is made by this report.
+- One warning: `auth_leaked_password_protection` — left unchanged as explicitly requested.
+- The earlier informational unused-index findings are not treated as production blockers.
+- The private bootstrap-token table intentionally has no client-facing RLS policy.
+
+## Completion statement
+
+The production deployment and automated CI quality gate are verified successful, and the repository is private. The plan-gated Supabase password protection remains intentionally disabled. GitHub branch protection is also unavailable for this private repository under the currently accessible GitHub plan/integration. Native secret-scanning status and a fresh real-device browser pass remain unverified. Do not describe this as a zero-vulnerability result or a security certification.
