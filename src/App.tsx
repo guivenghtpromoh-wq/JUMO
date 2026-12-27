@@ -16,6 +16,7 @@ import { AdminProducts } from './pages/admin/AdminProducts.tsx';
 import { AdminInventory } from './pages/admin/AdminInventory.tsx';
 import { AdminContacts } from './pages/admin/AdminContacts.tsx';
 import { AdminSettings } from './pages/admin/AdminModules.tsx';
+import { AdminBootstrap } from './pages/AdminBootstrap.tsx';
 
 function AppRouter() {
   const { route, navigate } = useRouter();
@@ -34,6 +35,8 @@ function AppRouter() {
   }, [authReady, isAdmin, route.pathname, navigate]);
 
   const path = route.pathname.replace(/\/+$/, '') || '/';
+
+  if (path === '/admin/bootstrap') return <AdminBootstrap navigate={navigate} />;
 
   if (path === '/admin' || path.startsWith('/admin/')) {
     let adminView: React.ReactNode = <AdminDashboard navigate={navigate} />;
