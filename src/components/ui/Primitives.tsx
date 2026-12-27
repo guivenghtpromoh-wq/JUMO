@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { CloseIcon, PackageIcon } from '../../icons/JumoIcons.tsx';
 
 // ---------- Button ----------
@@ -154,6 +154,10 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   loading = 'lazy',
 }) => {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     return (
