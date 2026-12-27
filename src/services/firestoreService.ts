@@ -130,16 +130,17 @@ export async function saveCategory(
 ): Promise<void> {
   const safeId = sanitizeId(id);
   const path = `categories/${safeId}`;
+  const cleaned = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
   try {
     if (isNew) {
       await setDoc(doc(db, 'categories', safeId), {
-        ...data,
+        ...cleaned,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     } else {
       await updateDoc(doc(db, 'categories', safeId), {
-        ...data,
+        ...cleaned,
         updatedAt: serverTimestamp(),
       });
     }
@@ -165,14 +166,15 @@ export async function saveBrand(
   isNew = false,
 ): Promise<void> {
   const safeId = sanitizeId(id);
+  const cleaned = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
   try {
     if (isNew) {
       await setDoc(doc(db, 'brands', safeId), {
-        ...data,
+        ...cleaned,
         createdAt: serverTimestamp(),
       });
     } else {
-      await updateDoc(doc(db, 'brands', safeId), data);
+      await updateDoc(doc(db, 'brands', safeId), cleaned);
     }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `brands/${safeId}`);
