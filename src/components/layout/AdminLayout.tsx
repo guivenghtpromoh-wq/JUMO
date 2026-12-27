@@ -119,7 +119,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
   const currentNav = ADMIN_NAV.find((n) => (n.to === '/admin' ? pathname === '/admin' : pathname.startsWith(n.to))) || ADMIN_NAV[0];
 
   const SidebarContent = (
-    <div id="jumo-admin-menu" className="flex flex-col h-full bg-[#101214] border-r border-[#343A40]">
+    <div className="flex flex-col h-full bg-[#101214] border-r border-[#343A40]">
       <div className="h-16 px-5 flex items-center justify-between border-b border-[#343A40]">
         <button type="button" onClick={() => navigate('/admin')} className="cursor-pointer">
           <JumoLogo variant="horizontal" tone="dark-bg" height={22} />
@@ -187,7 +187,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <button type="button" aria-label="Fermer le menu" onClick={() => setDrawerOpen(false)} className="fixed inset-0 bg-black/75" />
-          <div className="relative h-full w-64 max-w-[85vw] jumo-drawer shadow-2xl">{SidebarContent}</div>
+          <div id="jumo-admin-menu" className="relative h-full w-64 max-w-[85vw] jumo-drawer shadow-2xl">{SidebarContent}</div>
         </div>
       )}
 
