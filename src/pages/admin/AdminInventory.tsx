@@ -96,7 +96,7 @@ export const AdminInventory: React.FC = () => {
         delta: d,
         reason,
         note: note.trim() || undefined,
-        actorUid: supabaseUser.uid,
+        actorUid: supabaseUser.id,
       });
       setSelected(null);
       setDelta('');
