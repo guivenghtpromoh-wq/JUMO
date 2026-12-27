@@ -1,0 +1,6 @@
+{
+  "name": "JUMO — Sports Nutrition",
+  "description": "Boutique officielle JUMO : nutrition sportive premium, protéines et compléments alimentaires avec gestion complète de catalogue, commandes, stocks et administration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

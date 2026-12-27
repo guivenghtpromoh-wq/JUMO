@@ -1,0 +1,432 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Public-safe minimal user profile without sensitive PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "preferredLanguage": { "type": "string", "enum": ["fr", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "accountStatus", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for customer contact details and saved addresses.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "defaultAddressId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Address": {
+      "title": "Address",
+      "description": "Customer shipping or billing address.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "line1": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "line2": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "state": { "type": "string", "maxLength": 100 },
+        "postalCode": { "type": "string", "maxLength": 30 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "label", "fullName", "phone", "line1", "city", "country", "isDefault", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Server/owner-managed administrator registry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category in the JUMO storefront.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "nameEn": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 400 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "name", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "Brand": {
+      "title": "Brand",
+      "description": "Product brand record.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 400 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "name", "isActive", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Sports nutrition product with nutrition facts, ingredients, and merchandising flags.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "brandId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "brandName": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "priceCents": { "type": "integer" },
+        "compareAtCents": { "type": "integer" },
+        "proteinGramsPerServing": { "type": "number" },
+        "servingSizeGrams": { "type": "number" },
+        "servingsCount": { "type": "integer" },
+        "caloriesPerServing": { "type": "integer" },
+        "carbsGramsPerServing": { "type": "number" },
+        "fatGramsPerServing": { "type": "number" },
+        "sugarGramsPerServing": { "type": "number" },
+        "bcaaGramsPerServing": { "type": "number" },
+        "ingredients": { "type": "string", "maxLength": 2000 },
+        "allergens": { "type": "string", "maxLength": 500 },
+        "manufacturerInfo": { "type": "string", "maxLength": 500 },
+        "usageDirections": { "type": "string", "maxLength": 1000 },
+        "primaryImageUrl": { "type": "string", "maxLength": 500 },
+        "totalStock": { "type": "integer" },
+        "isFeatured": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "isNewArrival": { "type": "boolean" },
+        "ratingAvg": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "formats": { "type": "array" },
+        "flavors": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "name",
+        "description",
+        "categoryId",
+        "brandId",
+        "status",
+        "priceCents",
+        "proteinGramsPerServing",
+        "servingSizeGrams",
+        "totalStock",
+        "isFeatured",
+        "isBestSeller",
+        "isNewArrival",
+        "ratingAvg",
+        "reviewCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductVariant": {
+      "title": "ProductVariant",
+      "description": "Sellable format + flavor variant with integer price and stock tracking.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sku": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "formatLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "flavorLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "priceCents": { "type": "integer" },
+        "compareAtCents": { "type": "integer" },
+        "stockQuantity": { "type": "integer" },
+        "lowStockThreshold": { "type": "integer" },
+        "batchNumber": { "type": "string", "maxLength": 60 },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "isAvailable": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "sku", "formatLabel", "flavorLabel", "priceCents", "stockQuantity", "lowStockThreshold", "isAvailable", "updatedAt"]
+    },
+    "ProductMedia": {
+      "title": "ProductMedia",
+      "description": "Image or video attached to a product.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["image", "video"] },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "alt": { "type": "string", "maxLength": 200 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "sizeBytes": { "type": "integer" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "kind", "url", "sortOrder", "createdAt"]
+    },
+    "InventoryMovement": {
+      "title": "InventoryMovement",
+      "description": "Immutable log of stock adjustments, orders, and restocks.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "variantId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sku": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "delta": { "type": "integer" },
+        "previousQty": { "type": "integer" },
+        "newQty": { "type": "integer" },
+        "reason": { "type": "string", "enum": ["restock", "manual_adjustment", "order_reserved", "order_cancelled", "return", "damaged"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "variantId", "delta", "previousQty", "newQty", "reason", "actorUid", "createdAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Signed-in user persisted cart item.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "variantId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productSlug": { "type": "string", "maxLength": 120 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "formatLabel": { "type": "string", "maxLength": 60 },
+        "flavorLabel": { "type": "string", "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "unitPriceCents": { "type": "integer" },
+        "quantity": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "variantId", "productName", "formatLabel", "flavorLabel", "unitPriceCents", "quantity", "updatedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Saved favorite product for a user.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order strictly initialized as pending_payment until server/admin verification.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "shippingAddress": { "type": "object" },
+        "shippingMethodId": { "type": "string", "maxLength": 128 },
+        "shippingMethodName": { "type": "string", "maxLength": 120 },
+        "paymentMethod": { "type": "string", "enum": ["cod", "bank_transfer", "stripe", "paypal", "moncash"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "processing", "paid", "failed", "refunded"] },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "pending_payment", "paid", "preparing", "shipped", "delivered", "cancelled", "refunded"]
+        },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 3 },
+        "subtotalCents": { "type": "integer" },
+        "discountCents": { "type": "integer" },
+        "shippingCents": { "type": "integer" },
+        "totalCents": { "type": "integer" },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "trackingNumber": { "type": "string", "maxLength": 80 },
+        "items": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "userId",
+        "customerEmail",
+        "customerName",
+        "customerPhone",
+        "shippingAddress",
+        "shippingMethodId",
+        "shippingMethodName",
+        "paymentMethod",
+        "paymentStatus",
+        "status",
+        "currency",
+        "subtotalCents",
+        "discountCents",
+        "shippingCents",
+        "totalCents",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderHistoryEvent": {
+      "title": "OrderHistoryEvent",
+      "description": "Immutable status change entry for an order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "status": { "type": "string", "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 400 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "status", "note", "actorUid", "createdAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Promotional discount code.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "discountType": { "type": "string", "enum": ["percent", "fixed_cents"] },
+        "value": { "type": "integer" },
+        "minSubtotalCents": { "type": "integer" },
+        "maxUses": { "type": "integer" },
+        "usedCount": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "expiresAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "discountType", "value", "minSubtotalCents", "maxUses", "usedCount", "isActive", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer product review subject to moderation.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rating": { "type": "integer" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "userId", "authorName", "rating", "title", "comment", "approved", "createdAt"]
+    },
+    "ShippingMethod": {
+      "title": "ShippingMethod",
+      "description": "Configurable delivery option managed from Admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 240 },
+        "delayLabel": { "type": "string", "maxLength": 80 },
+        "priceCents": { "type": "integer" },
+        "freeThresholdCents": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "integer" }
+      },
+      "required": ["name", "priceCents", "isActive", "sortOrder"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global storefront configuration.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "tagline": { "type": "string", "maxLength": 120 },
+        "announcementText": { "type": "string", "maxLength": 180 },
+        "announcementEnabled": { "type": "boolean" },
+        "currency": { "type": "string", "enum": ["EUR", "USD", "CAD", "HTG"] },
+        "defaultLanguage": { "type": "string", "enum": ["fr", "en"] },
+        "supportEmail": { "type": "string", "maxLength": 200 },
+        "taxRatePercent": { "type": "number" },
+        "catalogSeeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeName", "currency", "defaultLanguage", "updatedAt"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Newsletter subscription record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "language": { "type": "string", "enum": ["fr", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "language", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Support contact inquiry submitted via the storefront.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["new", "replied", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit trail.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "targetType": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/User" }, "description": "Public-safe user profile doc keyed by Firebase UID." },
+    "/users/{userId}/private/info": { "schema": { "$ref": "#/entities/UserPrivateInfo" }, "description": "Isolated PII document." },
+    "/users/{userId}/addresses/{addressId}": { "schema": { "$ref": "#/entities/Address" }, "description": "Customer saved addresses." },
+    "/users/{userId}/cart/{itemId}": { "schema": { "$ref": "#/entities/CartItem" }, "description": "Persistent signed-in cart items." },
+    "/users/{userId}/wishlist/{productId}": { "schema": { "$ref": "#/entities/WishlistItem" }, "description": "Customer wishlist items." },
+    "/admins/{userId}": { "schema": { "$ref": "#/entities/AdminRole" }, "description": "Protected admin role lookup." },
+    "/categories/{categoryId}": { "schema": { "$ref": "#/entities/Category" }, "description": "Product categories." },
+    "/brands/{brandId}": { "schema": { "$ref": "#/entities/Brand" }, "description": "Product brands." },
+    "/products/{productId}": { "schema": { "$ref": "#/entities/Product" }, "description": "Catalog products." },
+    "/products/{productId}/variants/{variantId}": { "schema": { "$ref": "#/entities/ProductVariant" }, "description": "Sellable variants (format/flavor)." },
+    "/products/{productId}/media/{mediaId}": { "schema": { "$ref": "#/entities/ProductMedia" }, "description": "Product images and videos." },
+    "/inventoryMovements/{movementId}": { "schema": { "$ref": "#/entities/InventoryMovement" }, "description": "Immutable inventory movement log." },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Customer orders." },
+    "/orders/{orderId}/history/{eventId}": { "schema": { "$ref": "#/entities/OrderHistoryEvent" }, "description": "Order status audit history." },
+    "/coupons/{couponId}": { "schema": { "$ref": "#/entities/Coupon" }, "description": "Promotional discount codes." },
+    "/reviews/{reviewId}": { "schema": { "$ref": "#/entities/Review" }, "description": "Customer reviews." },
+    "/shippingMethods/{methodId}": { "schema": { "$ref": "#/entities/ShippingMethod" }, "description": "Shipping options." },
+    "/storeSettings/{settingId}": { "schema": { "$ref": "#/entities/StoreSettings" }, "description": "Store global configuration." },
+    "/newsletterSubscribers/{subId}": { "schema": { "$ref": "#/entities/NewsletterSubscriber" }, "description": "Newsletter signups." },
+    "/contactMessages/{msgId}": { "schema": { "$ref": "#/entities/ContactMessage" }, "description": "Contact form messages." },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable admin audit logs." }
+  }
+}
