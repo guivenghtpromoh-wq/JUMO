@@ -27,19 +27,19 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
   },
   faq: {
     title: 'Questions fréquentes',
-    subtitle: 'Réponses rapides sur les produits, les commandes et les livraisons.',
+    subtitle: 'Réponses rapides sur les produits et la prise de contact.',
     sections: [
       {
         h: 'Comment choisir entre Whey Isolate et Whey Concentrate ?',
         p: 'La Whey Isolate contient généralement davantage de protéines par dose avec moins de sucres et de lipides. La Whey Concentrate offre une texture plus ronde et un profil polyvalent au quotidien.',
       },
       {
-        h: 'Quand ma commande est-elle confirmée ?',
-        p: 'Toute commande commence en statut « Paiement en attente ». Elle passe en préparation dès confirmation réelle du paiement côté serveur ou par notre équipe.',
+        h: 'Comment demander un produit ?',
+        p: 'Ouvrez la fiche du produit puis utilisez le bouton WhatsApp. Votre message sera prérempli avec le nom du produit et son prix affiché.',
       },
       {
-        h: 'Puis-je suivre l’expédition ?',
-        p: 'Oui. Chaque commande dispose d’un historique horodaté accessible dans votre espace client.',
+        h: 'La disponibilité affichée est-elle définitive ?',
+        p: 'Non. La disponibilité est à confirmer directement avec le vendeur sur WhatsApp avant tout achat.',
       },
     ],
   },
@@ -48,12 +48,12 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
     subtitle: 'Frais et délais affichés clairement avant validation finale.',
     sections: [
       {
-        h: 'Modes disponibles',
-        p: 'Les méthodes de livraison et seuils de gratuité sont configurés depuis l’administration JUMO et calculés automatiquement au panier et au checkout.',
+        h: 'Modalités de livraison',
+        p: 'Les modalités et éventuels frais de livraison sont à confirmer directement avec le vendeur sur WhatsApp avant de conclure votre achat.',
       },
       {
-        h: 'Suivi de colis',
-        p: 'Lorsque la commande est expédiée, le numéro de suivi est ajouté par l’équipe et affiché dans votre compte client.',
+        h: 'Avant de conclure',
+        p: 'Demandez au vendeur les options disponibles, les délais estimés et les frais applicables à votre destination.',
       },
     ],
   },
@@ -62,12 +62,12 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
     subtitle: 'Conditions applicables aux produits de nutrition sportive.',
     sections: [
       {
-        h: 'Produits scellés',
-        p: 'Pour des raisons d’hygiène et de sécurité alimentaire, seuls les produits non ouverts avec leur opercule d’origine intact peuvent faire l’objet d’un retour sous 14 jours.',
+        h: 'Conditions de retour',
+        p: 'Les conditions de retour et d’échange doivent être confirmées avec le vendeur avant l’achat. Aucune durée ni garantie particulière n’est annoncée sur ce site.',
       },
       {
-        h: 'Demande de retour',
-        p: 'Contactez notre service client via la page Contact en indiquant votre numéro de commande.',
+        h: 'Contacter le vendeur',
+        p: 'Pour poser une question sur un produit ou une éventuelle demande de retour, contactez directement le vendeur sur WhatsApp.',
       },
     ],
   },
@@ -76,12 +76,12 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
     subtitle: 'Cadre applicable aux commandes passées sur la boutique JUMO.',
     sections: [
       {
-        h: 'Prix et devises',
-        p: 'Les prix sont enregistrés en unités monétaires entières et affichés toutes taxes applicables selon la configuration de la boutique.',
+        h: 'Prix affichés',
+        p: 'Les prix du catalogue sont affichés en gourdes haïtiennes (HTG). Vérifiez le prix et les modalités directement avec le vendeur avant de conclure.',
       },
       {
-        h: 'Validation des commandes',
-        p: 'Aucune commande n’est considérée payée sans vérification côté serveur ou validation manuelle du paiement déclaré.',
+        h: 'Fonctionnement du site',
+        p: 'JUMO présente un catalogue de produits. Le site ne prend pas de commande et ne traite aucun paiement en ligne : la demande de disponibilité et la suite de l’achat se font directement avec le vendeur sur WhatsApp.',
       },
     ],
   },
@@ -90,12 +90,12 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
     subtitle: 'Protection et cloisonnement des données personnelles.',
     sections: [
       {
-        h: 'Données collectées',
-        p: 'Votre adresse e-mail, téléphone et adresses de livraison sont isolés dans un espace privé accessible uniquement à votre compte et aux administrateurs autorisés.',
+        h: 'Formulaire de contact',
+        p: 'Si vous utilisez le formulaire de contact, votre nom, votre adresse e-mail, le sujet et le message sont transmis à JUMO afin de pouvoir répondre à votre demande. Évitez d’y inclure des informations sensibles.',
       },
       {
-        h: 'Conservation',
-        p: 'Vous pouvez consulter vos coordonnées et supprimer vos adresses enregistrées depuis votre compte client.',
+        h: 'Demandes relatives à vos informations',
+        p: 'Pour toute question concernant les informations envoyées via le formulaire, contactez JUMO en précisant l’adresse e-mail utilisée.',
       },
     ],
   },
@@ -105,7 +105,7 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
     sections: [
       {
         h: 'Usage fonctionnel',
-        p: 'JUMO utilise le stockage local du navigateur pour conserver votre panier invité, votre préférence de langue et l’historique local de vos recherches récentes.',
+        p: 'JUMO utilise le stockage local du navigateur pour conserver votre préférence de langue et l’historique local de vos recherches récentes. Aucun panier n’est utilisé sur le site.',
       },
     ],
   },
