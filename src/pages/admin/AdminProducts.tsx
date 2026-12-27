@@ -25,7 +25,7 @@ import {
   saveProduct,
   saveProductVariant,
   writeAuditLog,
-} from '../../services/firestoreService.ts';
+} from '../../services/supabaseService.ts';
 import {
   Button,
   ImageWithFallback,
@@ -38,7 +38,7 @@ import {
 import type { Brand, Category, Product, ProductMedia, ProductStatus, ProductVariant } from '../../types/index.ts';
 
 export const AdminProducts: React.FC = () => {
-  const { firebaseUser } = useAuth();
+  const { supabaseUser } = useAuth();
   const { currency, language, refreshCatalog } = useStore();
   const toast = useToast();
 
@@ -243,10 +243,10 @@ export const AdminProducts: React.FC = () => {
         },
         !editing,
       );
-      if (firebaseUser) {
+      if (supabaseUser) {
         await writeAuditLog({
-          actorUid: firebaseUser.uid,
-          actorEmail: firebaseUser.email || undefined,
+          actorUid: supabaseUser.uid,
+          actorEmail: supabaseUser.email || undefined,
           action: editing ? 'product_updated' : 'product_created',
           targetType: 'product',
           targetId: id,
@@ -295,10 +295,10 @@ export const AdminProducts: React.FC = () => {
       );
       await deleteProduct(p.id);
       const cleanup = await Promise.allSettled(uploadedMedia.map((item) => deleteUploadedMedia(item.url)));
-      if (firebaseUser) {
+      if (supabaseUser) {
         await writeAuditLog({
-          actorUid: firebaseUser.uid,
-          actorEmail: firebaseUser.email || undefined,
+          actorUid: supabaseUser.uid,
+          actorEmail: supabaseUser.email || undefined,
           action: 'product_deleted',
           targetType: 'product',
           targetId: p.id,
