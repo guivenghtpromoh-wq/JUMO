@@ -21,7 +21,7 @@ test('dynamic sitemap includes static public pages and only supplied published p
   assert.doesNotMatch(xml, /\/recherche/);
 });
 
-test('sitemap XML escapes unsafe URL characters and skips invalid slugs', () => {
+test('sitemap XML safely encodes reserved characters in product slugs', () => {
   const xml = buildSitemapXml([
     { slug: 'produit & sport' },
     { slug: 'ok-produit' },
