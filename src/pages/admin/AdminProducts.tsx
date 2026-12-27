@@ -291,7 +291,7 @@ export const AdminProducts: React.FC = () => {
     try {
       const media = await listProductMedia(p.id);
       const uploadedMedia = media.filter((item) =>
-        item.url.startsWith('/api/media/') || item.url.includes('/storage/v1/object/public/'),
+        item.url.includes('/storage/v1/object/public/'),
       );
       await deleteProduct(p.id);
       const cleanup = await Promise.allSettled(uploadedMedia.map((item) => deleteUploadedMedia(item.url)));
@@ -434,7 +434,7 @@ export const AdminProducts: React.FC = () => {
   const handleDeleteMedia = async (m: ProductMedia) => {
     if (!manageProd) return;
     try {
-      if (m.url.startsWith('/api/media/') || m.url.includes('/storage/v1/object/public/')) {
+      if (m.url.includes('/storage/v1/object/public/')) {
         await deleteUploadedMedia(m.url);
       }
       await deleteProductMedia(manageProd.id, m.id);
