@@ -79,7 +79,10 @@ export const productSchema = z.object({
   isFeatured: z.boolean(),
   isBestSeller: z.boolean(),
   isNewArrival: z.boolean(),
-});
+}).refine(
+  (product) => product.compareAtCents === undefined || product.compareAtCents > product.priceCents,
+  { message: 'Le prix précédent doit être supérieur au prix actuel.', path: ['compareAtCents'] },
+);
 
 export const variantSchema = z.object({
   sku: z.string().trim().min(2, 'SKU requis.').max(64),
@@ -92,7 +95,10 @@ export const variantSchema = z.object({
   batchNumber: z.string().trim().max(60).optional(),
   expiryDate: z.string().trim().max(20).optional(),
   isAvailable: z.boolean(),
-});
+}).refine(
+  (variant) => variant.compareAtCents === undefined || variant.compareAtCents > variant.priceCents,
+  { message: 'Le prix précédent doit être supérieur au prix actuel.', path: ['compareAtCents'] },
+);
 
 export const couponSchema = z.object({
   code: z.string().trim().toUpperCase().min(2).max(40).regex(/^[A-Z0-9\-]+$/, 'Code alphanumérique majuscule uniquement.'),
