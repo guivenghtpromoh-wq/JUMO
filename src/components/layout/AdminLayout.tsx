@@ -199,7 +199,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
               onClick={() => setDrawerOpen(true)}
               aria-label="Ouvrir le menu administration"
               aria-expanded={drawerOpen}
-              aria-controls="jumo-admin-menu"
+              aria-controls={drawerOpen ? "jumo-admin-menu" : undefined}
               className="lg:hidden -ml-2 inline-flex h-11 w-11 items-center justify-center rounded-md text-[#F5F5F5] hover:bg-[#202429] focus-visible:outline-2 focus-visible:outline-[#C8FF3D] cursor-pointer"
             >
               <MenuIcon size={20} />
