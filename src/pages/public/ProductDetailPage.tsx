@@ -51,6 +51,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     title: product ? `${product.name} — JUMO` : 'Produit — JUMO',
     description: product?.description?.slice(0, 155) || 'Consultez les détails et le prix des produits JUMO.',
     canonicalUrl: `${window.location.origin}/produit/${encodeURIComponent(slug)}`,
+    robots: product ? 'index, follow' : 'noindex, follow',
     jsonLd: product ? {
       '@context': 'https://schema.org',
       '@type': 'Product',
