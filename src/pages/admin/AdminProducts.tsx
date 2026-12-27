@@ -249,25 +249,26 @@ export const AdminProducts: React.FC = () => {
 
     setSaving(true);
     let productSaved = false;
+    let mediaSaved = !coverImageFile;
     try {
       const cat = categories.find((c) => c.id === parsed.data.categoryId);
       const br = brands.find((b) => b.id === parsed.data.brandId);
       const id = editing ? editing.id : parsed.data.slug;
-      await saveProduct(
+      const wasEditing = Boolean(editing);
+      const savedProduct: Product = {
+        ...parsed.data,
         id,
-        {
-          ...parsed.data,
-          categoryName: cat?.name,
-          brandName: br?.name,
-          totalStock: editing?.totalStock ?? 0,
-          ratingAvg: editing?.ratingAvg ?? 0,
-          reviewCount: editing?.reviewCount ?? 0,
-          formats: editing?.formats ?? [],
-          flavors: editing?.flavors ?? [],
-        },
-        !editing,
-      );
+        categoryName: cat?.name,
+        brandName: br?.name,
+        totalStock: editing?.totalStock ?? 0,
+        ratingAvg: editing?.ratingAvg ?? 0,
+        reviewCount: editing?.reviewCount ?? 0,
+        formats: editing?.formats ?? [],
+        flavors: editing?.flavors ?? [],
+      };
+      await saveProduct(id, savedProduct, !wasEditing);
       productSaved = true;
+      setEditing(savedProduct);
       if (coverImageFile) {
         const uploaded = await uploadMediaWithProgress(coverImageFile, id, setUploadPct);
         if (uploaded.kind !== 'image') throw new Error('Le fichier sélectionné doit être une image.');
@@ -279,14 +280,17 @@ export const AdminProducts: React.FC = () => {
           sizeBytes: uploaded.sizeBytes,
           sortOrder: 0,
         });
-        await saveProduct(id, { ...parsed.data, primaryImageUrl: uploaded.url }, false);
+        const productWithImage: Product = { ...savedProduct, primaryImageUrl: uploaded.url };
+        await saveProduct(id, productWithImage, false);
+        setEditing(productWithImage);
+        mediaSaved = true;
         setCoverImageFile(null);
       }
       if (supabaseUser) {
         await writeAuditLog({
           actorUid: supabaseUser.id,
           actorEmail: supabaseUser.email || undefined,
-          action: editing ? 'product_updated' : 'product_created',
+          action: wasEditing ? 'product_updated' : 'product_created',
           targetType: 'product',
           targetId: id,
           details: parsed.data.name,
@@ -294,13 +298,15 @@ export const AdminProducts: React.FC = () => {
       }
       setModalOpen(false);
       await Promise.all([load(), refreshCatalog()]);
-      toast.push(editing ? 'Produit mis à jour.' : 'Produit créé.', 'success');
+      toast.push(wasEditing ? 'Produit mis à jour.' : 'Produit créé.', 'success');
     } catch (err) {
       console.error('Product save/upload failed:', err);
       const reason = err instanceof Error ? err.message : 'Erreur inconnue.';
       toast.push(
         productSaved
-          ? `Produit enregistré, mais la photo n'a pas été ajoutée : ${reason}`
+          ? mediaSaved
+            ? `Produit enregistré, mais une étape de finalisation a échoué : ${reason}`
+            : `Produit enregistré, mais la photo n'a pas été ajoutée : ${reason}. Tu peux réessayer sans recréer le produit.`
           : `Impossible d'enregistrer le produit : ${reason}`,
         'error',
       );
