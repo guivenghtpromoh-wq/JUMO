@@ -22,7 +22,7 @@ interface AdminDashboardProps {
   navigate: (to: string) => void;
 }
 
-const CHART_COLORS = ['#C8FF3D', '#4BBF83', '#E5B64A', '#6E9FE8', '#B18AE6', '#E58A83'];
+const STATUS_COLORS: Record<string, string> = { Publiés: '#C8FF3D', Brouillons: '#E5B64A', Archivés: '#6E7971' };
 
 function timestampValue(value: Product['createdAt']): number {
   if (!value) return 0;
@@ -181,7 +181,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={statusData} dataKey="value" nameKey="name" innerRadius={62} outerRadius={94} paddingAngle={4} stroke="none">
-                    {statusData.map((entry, index) => <Cell key={entry.name} fill={CHART_COLORS[index]} />)}
+                    {statusData.map((entry) => <Cell key={entry.name} fill={STATUS_COLORS[entry.name] || '#6E7971'} />)}
                   </Pie>
                   <Tooltip contentStyle={{ backgroundColor: '#101214', borderColor: '#343A40', color: '#F5F5F5', borderRadius: 10 }} />
                   <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: 12, color: '#A5ABB0' }} />
@@ -226,7 +226,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie data={imageData} dataKey="value" nameKey="name" innerRadius={58} outerRadius={82} paddingAngle={4} stroke="none">
-                      {imageData.map((entry, index) => <Cell key={entry.name} fill={index === 0 ? '#4BBF83' : '#E5B64A'} />)}
+                      {imageData.map((entry) => <Cell key={entry.name} fill={entry.name === 'Avec photo principale' ? '#4BBF83' : '#E5B64A'} />)}
                     </Pie>
                     <Tooltip contentStyle={{ backgroundColor: '#101214', borderColor: '#343A40', color: '#F5F5F5', borderRadius: 10 }} />
                   </PieChart>
