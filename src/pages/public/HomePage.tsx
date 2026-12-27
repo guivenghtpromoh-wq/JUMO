@@ -50,9 +50,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-[610px] jumo-hero-stagger">
-            <div className="absolute -inset-4 rounded-[34px] border border-[#C8FF3D]/15 rotate-3" />
             {presentationProduct?.productType === 'nutrition' && presentationProduct.primaryImageUrl ? (
-              <Whey3DShowcase productName={presentationProduct.name} imageUrl={presentationProduct.primaryImageUrl} />
+              <Whey3DShowcase productName={presentationProduct.name} />
             ) : (
               <div className="relative aspect-[5/5.2] overflow-hidden rounded-[28px] border border-white/10 bg-[#191D21] shadow-2xl">
                 {presentationProduct ? <ImageWithFallback src={presentationProduct.primaryImageUrl} alt={presentationProduct.name} className="h-full w-full object-contain p-7 sm:p-10" /> : (
