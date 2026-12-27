@@ -29,7 +29,7 @@ const ADMIN_NAV = [
 ];
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, children }) => {
-  const { supabaseUser, authReady, isAdmin, signIn, signOut } = useAuth();
+  const { supabaseUser, authReady, isAdmin, signOut } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
