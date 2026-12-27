@@ -23,6 +23,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     setProduct(null);
     setSelected(0);
     setMedia([]);
+    setShareFeedback('');
     void (async () => {
       try {
         const result = await getProductByIdOrSlug(slug, false);
