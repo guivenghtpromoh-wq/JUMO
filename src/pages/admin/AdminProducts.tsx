@@ -245,7 +245,7 @@ export const AdminProducts: React.FC = () => {
       );
       if (supabaseUser) {
         await writeAuditLog({
-          actorUid: supabaseUser.uid,
+          actorUid: supabaseUser.id,
           actorEmail: supabaseUser.email || undefined,
           action: editing ? 'product_updated' : 'product_created',
           targetType: 'product',
@@ -297,7 +297,7 @@ export const AdminProducts: React.FC = () => {
       const cleanup = await Promise.allSettled(uploadedMedia.map((item) => deleteUploadedMedia(item.url)));
       if (supabaseUser) {
         await writeAuditLog({
-          actorUid: supabaseUser.uid,
+          actorUid: supabaseUser.id,
           actorEmail: supabaseUser.email || undefined,
           action: 'product_deleted',
           targetType: 'product',
