@@ -45,3 +45,9 @@
 - Verify invalid MIME/signature, oversized files, invalid paths and disallowed origins are rejected.
 - Verify stock cannot become negative and successful adjustments are audited.
 - Review Supabase security/performance advisors, Cloudflare security settings and GitHub dependency/secret alerts before production release.
+
+## 7. Database privilege hardening
+- The `anon` role has only SELECT privileges on public catalogue tables (`products`, `categories`, `brands`, `product_variants`, `product_media`, `store_settings`) and INSERT on `contact_messages`.
+- Anonymous INSERT/UPDATE/DELETE/SELECT access to administration, inventory and audit tables is not granted.
+- Inventory adjustment RPCs verify administrator authorization at `aal2`, bind the actor UID to the authenticated UID, reject zero or negative resulting stock, validate movement reasons, and record product/variant identifiers from database records.
+- The one-time bootstrap token table has RLS enabled, no client policies, and no direct `anon` or `authenticated` privileges. Its token-consumption function is executable only by `service_role`.
