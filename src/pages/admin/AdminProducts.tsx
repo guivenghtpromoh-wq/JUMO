@@ -59,16 +59,16 @@ export const AdminProducts: React.FC = () => {
     categoryId: '',
     brandId: '',
     status: 'draft' as ProductStatus,
-    priceEur: '39.90',
-    compareAtEur: '',
-    proteinGramsPerServing: '25',
-    servingSizeGrams: '30',
-    servingsCount: '30',
-    caloriesPerServing: '115',
-    carbsGramsPerServing: '1.5',
-    fatGramsPerServing: '0.8',
-    sugarGramsPerServing: '0.8',
-    bcaaGramsPerServing: '5.5',
+    priceHtg: '',
+    compareAtHtg: '',
+    proteinGramsPerServing: '',
+    servingSizeGrams: '',
+    servingsCount: '',
+    caloriesPerServing: '',
+    carbsGramsPerServing: '',
+    fatGramsPerServing: '',
+    sugarGramsPerServing: '',
+    bcaaGramsPerServing: '',
     ingredients: '',
     allergens: '',
     usageDirections: '',
@@ -76,7 +76,7 @@ export const AdminProducts: React.FC = () => {
     primaryImageUrl: '',
     isFeatured: false,
     isBestSeller: false,
-    isNewArrival: true,
+    isNewArrival: false,
   });
 
   // Variants & Media modal
@@ -86,11 +86,11 @@ export const AdminProducts: React.FC = () => {
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [varForm, setVarForm] = useState({
     sku: '',
-    formatLabel: '1 kg',
-    flavorLabel: 'Vanille',
-    priceEur: '49.90',
-    stockQuantity: '10',
-    lowStockThreshold: '5',
+    formatLabel: '',
+    flavorLabel: '',
+    priceHtg: '',
+    stockQuantity: '',
+    lowStockThreshold: '',
     batchNumber: '',
     expiryDate: '',
     isAvailable: true,
@@ -127,19 +127,19 @@ export const AdminProducts: React.FC = () => {
       slug: '',
       subtitle: '',
       description: '',
-      categoryId: categories[0]?.id || '',
-      brandId: brands[0]?.id || '',
+      categoryId: '',
+      brandId: '',
       status: 'draft',
-      priceEur: '39.90',
-      compareAtEur: '',
-      proteinGramsPerServing: '25',
-      servingSizeGrams: '30',
-      servingsCount: '30',
-      caloriesPerServing: '115',
-      carbsGramsPerServing: '1.5',
-      fatGramsPerServing: '0.8',
-      sugarGramsPerServing: '0.8',
-      bcaaGramsPerServing: '5.5',
+      priceHtg: '',
+      compareAtHtg: '',
+      proteinGramsPerServing: '',
+      servingSizeGrams: '',
+      servingsCount: '',
+      caloriesPerServing: '',
+      carbsGramsPerServing: '',
+      fatGramsPerServing: '',
+      sugarGramsPerServing: '',
+      bcaaGramsPerServing: '',
       ingredients: '',
       allergens: '',
       usageDirections: '',
@@ -147,7 +147,7 @@ export const AdminProducts: React.FC = () => {
       primaryImageUrl: '',
       isFeatured: false,
       isBestSeller: false,
-      isNewArrival: true,
+      isNewArrival: false,
     });
     setModalOpen(true);
   };
@@ -162,8 +162,8 @@ export const AdminProducts: React.FC = () => {
       categoryId: p.categoryId,
       brandId: p.brandId,
       status: p.status,
-      priceEur: (p.priceCents / 100).toFixed(2),
-      compareAtEur: p.compareAtCents ? (p.compareAtCents / 100).toFixed(2) : '',
+      priceHtg: (p.priceCents / 100).toFixed(2),
+      compareAtHtg: p.compareAtCents ? (p.compareAtCents / 100).toFixed(2) : '',
       proteinGramsPerServing: String(p.proteinGramsPerServing),
       servingSizeGrams: String(p.servingSizeGrams),
       servingsCount: p.servingsCount !== undefined ? String(p.servingsCount) : '',
@@ -186,8 +186,8 @@ export const AdminProducts: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const priceCents = Math.round(Number(form.priceEur.replace(',', '.')) * 100);
-    const compareAtCents = form.compareAtEur ? Math.round(Number(form.compareAtEur.replace(',', '.')) * 100) : undefined;
+    const priceCents = Math.round(Number(form.priceHtg.replace(',', '.')) * 100);
+    const compareAtCents = form.compareAtHtg ? Math.round(Number(form.compareAtHtg.replace(',', '.')) * 100) : undefined;
     const raw = {
       name: form.name,
       slug: form.slug || slugify(form.name),
@@ -331,7 +331,7 @@ export const AdminProducts: React.FC = () => {
       sku: varForm.sku.toUpperCase(),
       formatLabel: varForm.formatLabel,
       flavorLabel: varForm.flavorLabel,
-      priceCents: Math.round(Number(varForm.priceEur.replace(',', '.')) * 100),
+      priceCents: Math.round(Number(varForm.priceHtg.replace(',', '.')) * 100),
       stockQuantity: Math.max(0, Math.round(Number(varForm.stockQuantity))),
       lowStockThreshold: Math.max(0, Math.round(Number(varForm.lowStockThreshold))),
       batchNumber: varForm.batchNumber || undefined,
@@ -348,7 +348,7 @@ export const AdminProducts: React.FC = () => {
       await saveProductVariant(manageProd.id, varId, parsed.data);
       const updated = await listProductVariants(manageProd.id);
       setVariants(updated);
-      setVarForm({ ...varForm, sku: '', flavorLabel: '', batchNumber: '', expiryDate: '' });
+      setVarForm({ sku: '', formatLabel: '', flavorLabel: '', priceHtg: '', stockQuantity: '', lowStockThreshold: '', batchNumber: '', expiryDate: '', isAvailable: true });
       await Promise.all([load(), refreshCatalog()]);
       toast.push('Variante ajoutée.', 'success');
     } catch {
@@ -536,8 +536,8 @@ export const AdminProducts: React.FC = () => {
             </Select>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Input label={`Prix (${currency})`} value={form.priceEur} onChange={(e) => setForm({ ...form, priceEur: e.target.value })} required />
-            <Input label="Ancien prix" value={form.compareAtEur} onChange={(e) => setForm({ ...form, compareAtEur: e.target.value })} />
+            <Input label="Prix (HTG)" type="number" min="0.01" step="0.01" placeholder="Ex. 2500" value={form.priceHtg} onChange={(e) => setForm({ ...form, priceHtg: e.target.value })} required />
+            <Input label="Ancien prix (HTG)" type="number" min="0" step="0.01" placeholder="Facultatif" value={form.compareAtHtg} onChange={(e) => setForm({ ...form, compareAtHtg: e.target.value })} />
             <Input label="Protéines (g)" type="number" step="0.1" value={form.proteinGramsPerServing} onChange={(e) => setForm({ ...form, proteinGramsPerServing: e.target.value })} required />
             <Input label="Dose (g)" type="number" step="0.1" value={form.servingSizeGrams} onChange={(e) => setForm({ ...form, servingSizeGrams: e.target.value })} required />
           </div>
@@ -683,7 +683,7 @@ export const AdminProducts: React.FC = () => {
                 <Input label="SKU" value={varForm.sku} onChange={(e) => setVarForm({ ...varForm, sku: e.target.value })} placeholder="JUMO-ISO-1K-FRA" required />
                 <Input label="Format" value={varForm.formatLabel} onChange={(e) => setVarForm({ ...varForm, formatLabel: e.target.value })} required />
                 <Input label="Saveur" value={varForm.flavorLabel} onChange={(e) => setVarForm({ ...varForm, flavorLabel: e.target.value })} required />
-                <Input label={`Prix (${currency})`} value={varForm.priceEur} onChange={(e) => setVarForm({ ...varForm, priceEur: e.target.value })} required />
+                <Input label="Prix de la variante (HTG)" type="number" min="0.01" step="0.01" placeholder="Ex. 2500" value={varForm.priceHtg} onChange={(e) => setVarForm({ ...varForm, priceHtg: e.target.value })} required />
                 <Input label="Stock initial" type="number" value={varForm.stockQuantity} onChange={(e) => setVarForm({ ...varForm, stockQuantity: e.target.value })} required />
                 <Input label="Seuil alerte" type="number" value={varForm.lowStockThreshold} onChange={(e) => setVarForm({ ...varForm, lowStockThreshold: e.target.value })} required />
                 <Input label="Numéro de lot" value={varForm.batchNumber} onChange={(e) => setVarForm({ ...varForm, batchNumber: e.target.value })} />
