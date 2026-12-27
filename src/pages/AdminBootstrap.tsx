@@ -94,7 +94,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
   const verify = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    if (!/^\d{6}$/.test(code)) { setError('Saisis le code à 6 chiffres.'); return; }
+    if (!/^\\d{6}$/.test(code)) { setError('Saisis le code à 6 chiffres.'); return; }
     setLoading(true);
     try {
       let activeChallengeId = challengeId;
@@ -140,9 +140,16 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
 
         {(step === 'enroll' || step === 'challenge') && <form onSubmit={verify} className="mt-7 space-y-4">
           {step === 'enroll' && <div className="flex flex-col items-center gap-4 rounded-lg border border-[#343A40] bg-[#101214] p-4">
-            <div className="w-full"><p className="text-sm font-semibold text-[#C8FF3D]">Configurer Google Authenticator</p><p className="mt-2 text-sm leading-6 text-[#A5ABB0]">Dans Google Authenticator, appuie sur « + », choisis « Saisir une clé de configuration », puis renseigne le nom du compte JUMO et la clé ci-dessous. Choisis « Basé sur le temps ».</p><p className="mt-4 text-xs font-semibold text-[#C8FF3D]">Clé secrète</p><p className="mt-1 break-all select-all rounded-md bg-[#202429] p-3 text-sm tracking-wider text-white">{secret}</p><p className="mt-2 text-[11px] text-[#818A91]">Ne partage jamais cette clé. Elle ne sera plus affichée après cette étape.</p></div>
+            <div className="w-full">
+              <p className="text-sm font-semibold text-[#C8FF3D]">Configurer Google Authenticator</p>
+              <p className="mt-2 text-sm leading-6 text-[#A5ABB0]">Scanne ce QR code avec Google Authenticator. Si le scan ne fonctionne pas, utilise la clé secrète ci-dessous.</p>
+              {qrCode && <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrCode)}`} alt="QR code de configuration Google Authenticator" className="mx-auto mt-4 h-52 w-52 rounded-md bg-white p-2" />}
+              <p className="mt-4 text-xs font-semibold text-[#C8FF3D]">Clé secrète de secours</p>
+              <p className="mt-1 break-all select-all rounded-md bg-[#202429] p-3 text-sm tracking-wider text-white">{secret}</p>
+              <p className="mt-2 text-[11px] text-[#818A91]">Ne partage jamais cette clé. Elle ne sera plus affichée après cette étape.</p>
+            </div>
           </div>}
-          <Input label="Code Google Authenticator" type="text" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" autoComplete="one-time-code" required />
+          <Input label="Code Google Authenticator" type="text" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="000000" autoComplete="one-time-code" required />
           <Button type="submit" className="w-full" loading={loading}>Vérifier et accéder à JUMO</Button>
         </form>}
 
