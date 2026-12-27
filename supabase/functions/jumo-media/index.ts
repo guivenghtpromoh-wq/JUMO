@@ -45,10 +45,10 @@ function respond(data: unknown, status = 200): Response {
   });
 }
 
-async function verifyAdmin(request: Request): Promise<string | null> {
+async function verifyAdmin(request: Request): Promise<boolean> {
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!token) return null;
+  if (!token) return false;
 
   try {
     const { payload } = await jwtVerify(token, firebaseJwks, {
@@ -59,6 +59,7 @@ async function verifyAdmin(request: Request): Promise<string | null> {
 
     const email = typeof payload.email === "string" ? payload.email.toLowerCase() : "";
     const authTime = Number(payload.auth_time);
+    const issuedAt = Number(payload.iat);
     const now = Math.floor(Date.now() / 1000);
 
     if (
@@ -66,12 +67,14 @@ async function verifyAdmin(request: Request): Promise<string | null> {
       email !== ADMIN_EMAIL ||
       payload.email_verified !== true ||
       !Number.isFinite(authTime) ||
-      authTime > now + 60
+      !Number.isFinite(issuedAt) ||
+      authTime > now + 60 ||
+      issuedAt > now + 60
     ) {
-      return null;
+      return false;
     }
 
-    return String(payload.sub);
+    return true;
   } catch {
     return null;
   }
@@ -120,8 +123,8 @@ Deno.serve(async (request: Request) => {
     return respond({ error: "Méthode non autorisée." }, 405);
   }
 
-  const uid = await verifyAdmin(request);
-  if (!uid) {
+  const isAdmin = await verifyAdmin(request);
+  if (!isAdmin) {
     return respond({ error: "Accès administrateur refusé. Reconnectez-vous avec le compte autorisé." }, 401);
   }
 
@@ -186,7 +189,6 @@ Deno.serve(async (request: Request) => {
       mimeType,
       sizeBytes: file.size,
       originalName: file.name.slice(0, 200),
-      uploadedBy: uid,
     });
   }
 
