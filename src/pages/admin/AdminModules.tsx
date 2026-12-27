@@ -155,7 +155,7 @@ export const AdminSettings: React.FC = () => {
         {
           name: categoryForm.name.trim(),
           slug,
-          description: categoryForm.description.trim() || undefined,
+          description: categoryForm.description.trim(),
           sortOrder: Math.max(0, Math.round(Number(categoryForm.sortOrder) || 0)),
           isActive: categoryForm.isActive,
         },
@@ -223,7 +223,7 @@ export const AdminSettings: React.FC = () => {
       await saveBrand(brandEditingId || slug, {
         name: brandForm.name.trim(),
         slug,
-        description: brandForm.description.trim() || undefined,
+        description: brandForm.description.trim(),
         isActive: brandForm.isActive,
       }, !brandEditingId);
       await logAction(brandEditingId ? 'brand_updated' : 'brand_created', 'brand', brandEditingId || slug, brandForm.name.trim());
