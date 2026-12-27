@@ -14,7 +14,7 @@ import {
 } from 'recharts';
 import { useSeo } from '../../hooks/useSeo.ts';
 import { formatDate } from '../../lib/format.ts';
-import { listCategories, listProducts } from '../../services/firestoreService.ts';
+import { listCategories, listProducts } from '../../services/supabaseService.ts';
 import { Button, Skeleton } from '../../components/ui/Primitives.tsx';
 import type { Category, Product } from '../../types/index.ts';
 
