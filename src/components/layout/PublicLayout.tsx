@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { JumoLogo } from '../../icons/JumoLogo.tsx';
 import { CloseIcon, MenuIcon, SearchIcon } from '../../icons/JumoIcons.tsx';
 import { useAuth } from '../../hooks/useAuth.tsx';
@@ -19,6 +19,20 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
   const [menuOpen, setMenuOpen] = useState(false);
   const [announcementHidden, setAnnouncementHidden] = useState(false);
   const copy = UI_COPY[language];
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
 
   const navLinks = [
     { to: '/', label: copy.navHome },
@@ -60,7 +74,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
 
           <nav className="hidden items-center gap-8 lg:flex" aria-label="Navigation principale">
             {navLinks.map((link) => (
-              <button key={link.to} type="button" onClick={() => go(link.to)} className={`relative py-2 text-sm font-medium transition-colors ${activeLink(link.to) ? 'text-[#C8FF3D]' : 'text-[#A5ABB0] hover:text-white'}`}>
+              <button key={link.to} type="button" aria-current={activeLink(link.to) ? 'page' : undefined} onClick={() => go(link.to)} className={`relative rounded py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D] ${activeLink(link.to) ? 'text-[#C8FF3D]' : 'text-[#A5ABB0] hover:text-white'}`}>
                 {link.label}
                 {activeLink(link.to) && <span className="absolute inset-x-0 -bottom-1 h-px bg-[#C8FF3D]" />}
               </button>
@@ -81,7 +95,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
       {menuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Menu mobile">
           <button type="button" aria-label="Fermer le menu" onClick={() => setMenuOpen(false)} className="absolute inset-0 bg-black/70" />
-          <div className="jumo-drawer relative flex h-full w-[min(340px,88vw)] flex-col border-r border-[#343A40] bg-[#101214]">
+          <div className="jumo-drawer relative flex h-full w-[min(360px,90vw)] flex-col border-r border-[#343A40] bg-[#101214] shadow-2xl">
             <div className="flex h-[72px] items-center justify-between border-b border-[#343A40] px-5">
               <JumoLogo variant="horizontal" tone="dark-bg" height={25} />
               <button type="button" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#A5ABB0] hover:bg-[#202429] hover:text-white">
@@ -90,11 +104,11 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
             </div>
             <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-4">
               {navLinks.map((link) => (
-                <button key={link.to} type="button" onClick={() => go(link.to)} className={`flex h-12 items-center rounded-lg px-4 text-left text-sm font-semibold transition-colors ${activeLink(link.to) ? 'bg-[#202429] text-[#C8FF3D]' : 'text-[#F5F5F5] hover:bg-[#202429]'}`}>
+                <button key={link.to} type="button" aria-current={activeLink(link.to) ? 'page' : undefined} onClick={() => go(link.to)} className={`flex min-h-12 items-center rounded-lg px-4 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8FF3D] ${activeLink(link.to) ? 'bg-[#202429] text-[#C8FF3D]' : 'text-[#F5F5F5] hover:bg-[#202429]'}`}>
                   {link.label}
                 </button>
               ))}
-              <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="mt-4 flex h-12 items-center justify-center rounded-full bg-[#C8FF3D] px-4 text-sm font-bold text-[#101214]">
+              <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-[#C8FF3D] px-4 text-sm font-bold text-[#101214] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D]">
                 Contacter le vendeur
               </a>
             </nav>
