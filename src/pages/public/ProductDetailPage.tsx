@@ -157,11 +157,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
             </section>
           )}
 
-          {(product.ingredients || product.allergens || product.usageDirections) && (
+          {(product.formats?.length || product.flavors?.length) && (
+            <section className="mt-7 space-y-4">
+              <h2 className="text-sm font-bold text-white">Formats et saveurs</h2>
+              {product.formats && product.formats.length > 0 && <div><p className="mb-2 text-xs text-[#8E989F]">Formats</p><div className="flex flex-wrap gap-2">{product.formats.map((format) => <span key={format} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-[#D9DEE1]">{format}</span>)}</div></div>}
+              {product.flavors && product.flavors.length > 0 && <div><p className="mb-2 text-xs text-[#8E989F]">Saveurs</p><div className="flex flex-wrap gap-2">{product.flavors.map((flavor) => <span key={flavor} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-[#D9DEE1]">{flavor}</span>)}</div></div>}
+            </section>
+          )}
+
+          {(product.ingredients || product.allergens || product.usageDirections || product.manufacturerInfo) && (
             <section className="mt-7 space-y-4">
               {product.ingredients && <div><h2 className="text-sm font-bold text-white">Ingrédients</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#A5ABB0]">{product.ingredients}</p></div>}
               {product.allergens && <div><h2 className="text-sm font-bold text-white">Allergènes</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#A5ABB0]">{product.allergens}</p></div>}
               {product.usageDirections && <div><h2 className="text-sm font-bold text-white">Conseils d’utilisation</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#A5ABB0]">{product.usageDirections}</p></div>}
+              {product.manufacturerInfo && <div><h2 className="text-sm font-bold text-white">Informations fabricant</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#A5ABB0]">{product.manufacturerInfo}</p></div>}
             </section>
           )}
 
