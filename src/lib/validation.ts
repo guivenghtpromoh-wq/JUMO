@@ -61,7 +61,7 @@ export const productSchema = z.object({
   categoryId: z.string().trim().min(1, 'Catégorie requise.').max(128),
   brandId: z.string().trim().min(1, 'Marque requise.').max(128),
   status: z.enum(['draft', 'published', 'archived']),
-  priceCents: z.number().int().min(0).max(100000000),
+  priceCents: z.number().int().min(1, 'Le prix doit être supérieur à zéro.').max(100000000),
   compareAtCents: z.number().int().min(0).max(100000000).optional(),
   proteinGramsPerServing: z.number().min(0).max(200),
   servingSizeGrams: z.number().min(1).max(500),
