@@ -9,7 +9,7 @@ interface HomePageProps { navigate: (to: string) => void; }
 
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   const { categories, products, loadingCatalog, catalogError, refreshCatalog, settings } = useStore();
-  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\\D/g, '') || '50955362378';
+  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\D/g, '') || '50955362378';
   const whatsappUrl = `https://wa.me/${whatsappNumber}?text=Bonjour%2C%20je%20souhaite%20avoir%20des%20informations%20sur%20vos%20produits.`;
   const availableProducts = products.filter((product) => product.status === 'published');
   const featured = availableProducts.filter((product) => product.isFeatured).slice(0, 4);
