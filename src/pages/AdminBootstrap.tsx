@@ -141,7 +141,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
 
         {(step === 'enroll' || step === 'challenge') && <form onSubmit={verify} className="mt-7 space-y-4">
           {step === 'enroll' && <div className="flex flex-col items-center gap-4 rounded-lg border border-[#343A40] bg-[#101214] p-4">
-            <QRCodeSVG value={qrCode} size={208} bgColor="#FFFFFF" fgColor="#111111" level="M" />
+            <QRCodeSVG value={qrCode} size={208} bgColor="#FFFFFF" fgColor="#111111" level="L" />
             <div className="w-full"><p className="text-xs font-semibold text-[#C8FF3D]">Clé secrète à saisir manuellement</p><p className="mt-1 break-all select-all text-xs text-[#A5ABB0]">{secret}</p><p className="mt-2 text-[11px] text-[#818A91]">Ne partage jamais cette clé.</p></div>
           </div>}
           <Input label="Code Google Authenticator" type="text" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" autoComplete="one-time-code" required />
