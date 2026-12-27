@@ -32,6 +32,7 @@ export const AdminSettings: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
   const [categoryEditingId, setCategoryEditingId] = useState<string | null>(null);
   const [brandEditingId, setBrandEditingId] = useState<string | null>(null);
   const [categoryForm, setCategoryForm] = useState({ name: '', slug: '', description: '', sortOrder: '0', isActive: true });
@@ -58,14 +59,19 @@ export const AdminSettings: React.FC = () => {
   }, [settings]);
 
   const load = async () => {
-    const [categoryRows, brandRows, auditRows] = await Promise.all([
-      listCategories(true),
-      listBrands(true),
-      listAuditLogs(40),
-    ]);
-    setCategories(categoryRows);
-    setBrands(brandRows);
-    setLogs(auditRows);
+    setLoadingData(true);
+    try {
+      const [categoryRows, brandRows, auditRows] = await Promise.all([
+        listCategories(true),
+        listBrands(true),
+        listAuditLogs(40),
+      ]);
+      setCategories(categoryRows);
+      setBrands(brandRows);
+      setLogs(auditRows);
+    } finally {
+      setLoadingData(false);
+    }
   };
 
   useEffect(() => {
@@ -325,7 +331,7 @@ export const AdminSettings: React.FC = () => {
                 </div>
               </div>
             ))}
-            {categories.length === 0 && <p className="py-4 text-sm text-[#8E989F]">Aucune catégorie créée.</p>}
+            {loadingData ? <p className="py-4 text-sm text-[#8E989F]">Chargement des catégories…</p> : categories.length === 0 && <p className="py-4 text-sm text-[#8E989F]">Aucune catégorie créée.</p>}
           </div>
         </div>
 
@@ -357,7 +363,7 @@ export const AdminSettings: React.FC = () => {
                 </div>
               </div>
             ))}
-            {brands.length === 0 && <p className="py-4 text-sm text-[#8E989F]">Aucune marque créée.</p>}
+            {loadingData ? <p className="py-4 text-sm text-[#8E989F]">Chargement des marques…</p> : brands.length === 0 && <p className="py-4 text-sm text-[#8E989F]">Aucune marque créée.</p>}
           </div>
         </div>
       </section>
@@ -367,7 +373,9 @@ export const AdminSettings: React.FC = () => {
           <h2 className="text-base font-bold text-white">Journal d’activité</h2>
           <p className="mt-1 text-xs text-[#7F8991]">Actions d’administration enregistrées dans Firestore.</p>
         </div>
-        {logs.length === 0 ? (
+        {loadingData ? (
+          <p className="text-sm text-[#8E989F]">Chargement du journal…</p>
+        ) : logs.length === 0 ? (
           <p className="text-sm text-[#8E989F]">Aucune action enregistrée.</p>
         ) : (
           <div className="divide-y divide-white/[0.06]">
