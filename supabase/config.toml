@@ -1,5 +1,4 @@
 project_id = "slvwmgsoyrzdijcvwvhw"
 
-# The current handler validates the existing Firebase ID token itself.
 [functions.jumo-media]
-verify_jwt = false
+verify_jwt = true
