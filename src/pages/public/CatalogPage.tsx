@@ -132,6 +132,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
               setPage(1);
             }}
             placeholder="Rechercher un produit..."
+            aria-label="Rechercher dans le catalogue"
             className="pl-10"
           />
         </div>
