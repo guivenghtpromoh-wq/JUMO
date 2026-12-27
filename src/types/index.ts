@@ -276,6 +276,7 @@ export interface StoreSettings {
   currency: Currency;
   defaultLanguage: Language;
   supportEmail?: string;
+  whatsappPhone?: string;
   taxRatePercent?: number;
   catalogSeeded?: boolean;
   updatedAt?: Timestamp | null;
