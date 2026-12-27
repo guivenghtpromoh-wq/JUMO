@@ -4,7 +4,7 @@ import {
   listBrands,
   listCategories,
   listProducts,
-} from '../services/firestoreService.ts';
+} from '../services/supabaseService.ts';
 import type { Brand, Category, Currency, Language, Product, StoreSettings } from '../types/index.ts';
 
 interface StoreContextValue {
