@@ -72,6 +72,7 @@ export const AdminProducts: React.FC = () => {
 
 
   const [form, setForm] = useState({
+    productType: 'nutrition' as Product['productType'],
     name: '',
     slug: '',
     subtitle: '',
@@ -147,6 +148,7 @@ export const AdminProducts: React.FC = () => {
     setEditing(null);
     setCoverImageFile(null);
     setForm({
+      productType: 'nutrition',
       name: '',
       slug: '',
       subtitle: '',
@@ -180,6 +182,7 @@ export const AdminProducts: React.FC = () => {
     setEditing(p);
     setCoverImageFile(null);
     setForm({
+      productType: p.productType || 'nutrition',
       name: p.name,
       slug: p.slug,
       subtitle: p.subtitle || '',
@@ -216,6 +219,7 @@ export const AdminProducts: React.FC = () => {
     const parsedCompareAt = parseOptionalNumber(form.compareAtHtg);
     const compareAtCents = parsedCompareAt !== undefined ? Math.round(parsedCompareAt * 100) : undefined;
     const raw = {
+      productType: form.productType,
       name: form.name,
       slug: form.slug || slugify(form.name),
       subtitle: form.subtitle || undefined,
@@ -655,6 +659,9 @@ export const AdminProducts: React.FC = () => {
       >
         <form onSubmit={handleSave} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Select label="Famille de produits" value={form.productType} onChange={(e) => setForm({ ...form, productType: e.target.value as Product['productType'] })}>
+              <option value="nutrition">Nutrition sportive</option><option value="accessory">Accessoires sportifs</option><option value="clothing">Vêtements sportifs</option><option value="footwear">Chaussures sportives</option><option value="equipment">Matériel sportif</option>
+            </Select>
             <Input
               label="Nom du produit"
               value={form.name}
@@ -875,8 +882,8 @@ export const AdminProducts: React.FC = () => {
 
               <form onSubmit={handleAddVariant} className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3">
                 <Input label="SKU" value={varForm.sku} onChange={(e) => setVarForm({ ...varForm, sku: e.target.value })} placeholder="JUMO-ISO-1K-FRA" required />
-                <Input label="Format" value={varForm.formatLabel} onChange={(e) => setVarForm({ ...varForm, formatLabel: e.target.value })} required />
-                <Input label="Saveur" value={varForm.flavorLabel} onChange={(e) => setVarForm({ ...varForm, flavorLabel: e.target.value })} required />
+                <Input label={manageProd?.productType === 'clothing' ? 'Taille' : manageProd?.productType === 'footwear' ? 'Pointure' : 'Format / modèle'} value={varForm.formatLabel} onChange={(e) => setVarForm({ ...varForm, formatLabel: e.target.value })} required />
+                <Input label={manageProd?.productType === 'clothing' || manageProd?.productType === 'footwear' ? 'Couleur' : 'Saveur / caractéristique'} value={varForm.flavorLabel} onChange={(e) => setVarForm({ ...varForm, flavorLabel: e.target.value })} required />
                 <Input label="Prix de la variante (HTG)" type="number" min="0.01" step="0.01" placeholder="Ex. 2500" value={varForm.priceHtg} onChange={(e) => setVarForm({ ...varForm, priceHtg: e.target.value })} required />
                 <Input label="Stock initial" type="number" min="0" step="1" placeholder="0" value={varForm.stockQuantity} onChange={(e) => setVarForm({ ...varForm, stockQuantity: e.target.value })} required />
                 <Input label="Seuil alerte" type="number" min="0" step="1" placeholder="0" value={varForm.lowStockThreshold} onChange={(e) => setVarForm({ ...varForm, lowStockThreshold: e.target.value })} required />
