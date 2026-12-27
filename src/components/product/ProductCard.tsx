@@ -1,11 +1,8 @@
 import React from 'react';
-import { HeartIcon, ScaleIcon } from '../../icons/JumoIcons.tsx';
+import { ScaleIcon } from '../../icons/JumoIcons.tsx';
 import { formatMoney } from '../../lib/format.ts';
 import { ImageWithFallback } from '../ui/Primitives.tsx';
-import { useCart } from '../../hooks/useCart.tsx';
-import { useAuth } from '../../hooks/useAuth.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
-import { useToast } from '../ui/Primitives.tsx';
 import type { Product } from '../../types/index.ts';
 
 interface ProductCardProps {
@@ -15,109 +12,41 @@ interface ProductCardProps {
   isCompared?: boolean;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
-  product,
-  onOpen,
-  onToggleCompare,
-  isCompared = false,
-}) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpen, onToggleCompare, isCompared = false }) => {
   const { currency, language } = useStore();
-  const { isWishlisted, toggleWishlist } = useCart();
-  const { firebaseUser } = useAuth();
-  const toast = useToast();
-  const wished = isWishlisted(product.id);
   const inStock = product.totalStock > 0;
   const hasDiscount = product.compareAtCents !== undefined && product.compareAtCents > product.priceCents;
 
-  const handleWish = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!firebaseUser) {
-      toast.push('Connectez-vous pour enregistrer vos favoris.', 'info');
-      return;
-    }
-    const added = await toggleWishlist(product.id);
-    toast.push(added ? 'Ajouté aux favoris.' : 'Retiré des favoris.', 'success');
-  };
-
   return (
-    <article
-      onClick={() => onOpen(product.slug)}
-      className="group flex flex-col bg-[#202429] border border-[#343A40] hover:border-[#A5ABB0]/70 rounded-lg overflow-hidden transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer"
-    >
-      <div className="relative aspect-square bg-[#16181B] overflow-hidden">
-        <ImageWithFallback
-          src={product.primaryImageUrl}
-          alt={product.name}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-        />
-        <div className="absolute top-3 right-3 flex flex-col gap-1.5">
-          <button
-            type="button"
-            onClick={handleWish}
-            aria-label={wished ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            className={`w-9 h-9 rounded-md inline-flex items-center justify-center transition-colors cursor-pointer ${
-              wished
-                ? 'bg-[#C8FF3D] text-[#101214]'
-                : 'bg-[#101214]/80 text-[#F5F5F5] hover:bg-[#101214]'
-            }`}
-          >
-            <HeartIcon size={17} active={wished} />
-          </button>
-          {onToggleCompare && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleCompare(product);
-              }}
-              aria-label={isCompared ? 'Retirer du comparateur' : 'Comparer ce produit'}
-              className={`w-9 h-9 rounded-md inline-flex items-center justify-center transition-colors cursor-pointer ${
-                isCompared
-                  ? 'bg-[#C8FF3D] text-[#101214]'
-                  : 'bg-[#101214]/80 text-[#F5F5F5] hover:bg-[#101214]'
-              }`}
-            >
-              <ScaleIcon size={17} />
-            </button>
-          )}
+    <article className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#343A40] bg-[#191D21] transition-all duration-300 hover:-translate-y-1 hover:border-[#C8FF3D]/60 hover:shadow-[0_18px_50px_rgba(0,0,0,0.28)]" onClick={() => onOpen(product.slug)}>
+      <div className="relative aspect-[4/4.5] overflow-hidden bg-[#14171A]">
+        <ImageWithFallback src={product.primaryImageUrl} alt={product.name} className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
+        <div className="absolute left-3 top-3 flex flex-wrap gap-2">
+          {product.isNewArrival && <span className="rounded-full bg-[#C8FF3D] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#101214]">Nouveau</span>}
+          {!inStock && <span className="rounded-full border border-white/10 bg-black/75 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Indisponible</span>}
         </div>
+        {onToggleCompare && (
+          <button type="button" onClick={(event) => { event.stopPropagation(); onToggleCompare(product); }} aria-label={isCompared ? 'Retirer de la comparaison' : 'Comparer le produit'} className={`absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 backdrop-blur-md transition-colors ${isCompared ? 'bg-[#C8FF3D] text-[#101214]' : 'bg-black/55 text-white hover:bg-black/80'}`}>
+            <ScaleIcon size={16} />
+          </button>
+        )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" />
       </div>
 
-      <div className="flex-1 flex flex-col p-4 sm:p-5 gap-2">
-        <div className="flex items-center gap-2 text-xs text-[#A5ABB0] truncate">
-          <span>{product.categoryName || product.brandName || 'JUMO'}</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{product.proteinGramsPerServing}g prot.</span>
-          {!inStock && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="text-[#E35D5B]">Rupture</span>
-            </>
-          )}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="mb-2 flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9AA2A9]">
+          <span className="truncate">{product.categoryName || product.brandName || 'JUMO'}</span>
+          <span className={inStock ? 'text-[#7ED9A7]' : 'text-[#E58A83]'}>{inStock ? 'Disponible' : 'Épuisé'}</span>
         </div>
-
-        <h3 className="text-base font-semibold text-[#F5F5F5] leading-snug line-clamp-1">
-          {product.name}
-        </h3>
-
-        {product.subtitle && (
-          <p className="text-xs text-[#A5ABB0] line-clamp-1">{product.subtitle}</p>
-        )}
-
-        <div className="mt-auto pt-3 flex items-baseline justify-between gap-2 border-t border-[#343A40]/70">
-          <div className="flex items-baseline gap-2">
-            <span className="text-base font-bold text-[#F5F5F5] tabular-nums">
-              {formatMoney(product.priceCents, currency, language)}
-            </span>
-            {hasDiscount && (
-              <span className="text-xs text-[#A5ABB0] line-through tabular-nums">
-                {formatMoney(product.compareAtCents!, currency, language)}
-              </span>
-            )}
+        <h3 className="line-clamp-2 text-base font-bold leading-snug text-white transition-colors group-hover:text-[#C8FF3D]">{product.name}</h3>
+        {product.subtitle && <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#A5ABB0]">{product.subtitle}</p>}
+        <div className="mt-auto flex items-end justify-between gap-3 border-t border-white/10 pt-4">
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#7F8991]">Prix</div>
+            <div className="mt-1 text-lg font-extrabold tabular-nums text-white">{formatMoney(product.priceCents, currency, language)}</div>
+            {hasDiscount && <div className="text-xs tabular-nums text-[#879099] line-through">{formatMoney(product.compareAtCents!, currency, language)}</div>}
           </div>
-          <span className="text-xs font-medium text-[#C8FF3D] group-hover:underline whitespace-nowrap">
-            Voir fiche
-          </span>
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C8FF3D] transition-transform group-hover:translate-x-1">Voir le produit <span aria-hidden="true">→</span></span>
         </div>
       </div>
     </article>
