@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
 import { formatMoney } from '../../lib/format.ts';
-import { getProductByIdOrSlug, listProductMedia } from '../../services/firestoreService.ts';
+import { getProductByIdOrSlug, listProductMedia } from '../../services/supabaseService.ts';
 import { Button, ImageWithFallback, Skeleton } from '../../components/ui/Primitives.tsx';
 import { ProductCard } from '../../components/product/ProductCard.tsx';
 import type { Product, ProductMedia } from '../../types/index.ts';
