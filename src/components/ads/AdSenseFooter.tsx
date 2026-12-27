@@ -16,6 +16,8 @@ export const AdSenseFooter: React.FC = () => {
     if (!clientId || !slotId || !adElement || adElement.dataset.jumoInitialized === 'true') return;
 
     const initializeAd = () => {
+      const activeScript = document.querySelector<HTMLScriptElement>('script[data-jumo-adsense="true"]');
+      if (activeScript) activeScript.dataset.jumoLoaded = 'true';
       if (adElement.dataset.jumoInitialized === 'true') return;
       try {
         window.adsbygoogle = window.adsbygoogle || [];
