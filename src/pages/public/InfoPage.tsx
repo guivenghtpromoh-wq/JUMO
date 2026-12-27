@@ -8,9 +8,7 @@ interface InfoPageProps {
   navigate: (to: string) => void;
 }
 
-const SELLER_WHATSAPP = '50955362378';
 const GENERAL_MESSAGE = 'Bonjour, je souhaite avoir des informations sur les produits JUMO.';
-const WHATSAPP_URL = `https://wa.me/${SELLER_WHATSAPP}?text=${encodeURIComponent(GENERAL_MESSAGE)}`;
 
 const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: { h: string; p: string }[] }> = {
   'a-propos': {
@@ -75,6 +73,11 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
 export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
   const { products } = useStore();
   const presentationProduct = products.find((product) => product.status === 'published' && product.primaryImageUrl);
+  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\\D/g, '') || '50955362378';
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(GENERAL_MESSAGE)}`;
+  const whatsappDisplay = whatsappNumber.startsWith('509') && whatsappNumber.length === 11
+    ? `+509 ${whatsappNumber.slice(3, 7)} ${whatsappNumber.slice(7)}`
+    : `+${whatsappNumber}`;
   const isContact = slug === 'contact';
   const content = INFO_CONTENT[slug] || INFO_CONTENT['a-propos'];
   const isKnownPage = isContact || Object.prototype.hasOwnProperty.call(INFO_CONTENT, slug);
@@ -104,8 +107,8 @@ export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
             <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#C8FF3D]">Contact direct</p>
             <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">Parlons de votre prochain produit.</h1>
             <p className="mt-5 text-sm leading-7 text-[#A5ABB0] sm:text-base">Pour une question sur un produit, son prix ou sa disponibilité, contactez directement le vendeur. Votre conversation s’ouvrira dans WhatsApp.</p>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#C8FF3D] px-6 py-3 text-center text-sm font-extrabold text-[#101214] transition-colors hover:bg-[#d8ff70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D] sm:w-auto">Écrire au vendeur sur WhatsApp <span aria-hidden="true">↗</span></a>
-            <p className="mt-4 text-xs text-[#7F8991]">WhatsApp : +509 5536 2378</p>
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#C8FF3D] px-6 py-3 text-center text-sm font-extrabold text-[#101214] transition-colors hover:bg-[#d8ff70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D] sm:w-auto">Écrire au vendeur sur WhatsApp <span aria-hidden="true">↗</span></a>
+            <p className="mt-4 text-xs text-[#7F8991]">WhatsApp : {whatsappDisplay}</p>
           </div>
         </div>
       </div>
