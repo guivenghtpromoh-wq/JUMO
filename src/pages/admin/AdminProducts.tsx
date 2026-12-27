@@ -46,6 +46,8 @@ export const AdminProducts: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
+  const selectableCategories = categories.filter((category) => category.isActive || category.id === form.categoryId);
+  const selectableBrands = brands.filter((brand) => brand.isActive || brand.id === form.brandId);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -444,7 +446,7 @@ export const AdminProducts: React.FC = () => {
         <div className="text-sm text-[#A5ABB0]">Chargement du catalogue...</div>
       ) : products.length === 0 ? (
         <div className="bg-[#202429] border border-[#343A40] rounded-lg p-10 text-center text-sm text-[#A5ABB0]">
-          Aucun produit enregistré. Cliquez sur « Nouveau produit » ou initialisez le catalogue depuis le tableau de bord.
+          Aucun produit enregistré. Cliquez sur « Nouveau produit » pour créer la première fiche du catalogue.
         </div>
       ) : (
         <div className="bg-[#202429] border border-[#343A40] rounded-lg overflow-x-auto">
@@ -556,11 +558,11 @@ export const AdminProducts: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Select label="Catégorie" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} required>
               <option value="">Choisir une catégorie</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {selectableCategories.map((c) => <option key={c.id} value={c.id}>{c.name}{!c.isActive ? ' · inactive' : ''}</option>)}
             </Select>
             <Select label="Marque" value={form.brandId} onChange={(e) => setForm({ ...form, brandId: e.target.value })} required>
               <option value="">Choisir une marque</option>
-              {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              {selectableBrands.map((b) => <option key={b.id} value={b.id}>{b.name}{!b.isActive ? ' · inactive' : ''}</option>)}
             </Select>
             <Select label="Statut" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ProductStatus })}>
               <option value="draft">Brouillon</option>
