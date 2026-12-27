@@ -110,6 +110,11 @@ export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
             <p className="mt-5 text-sm leading-7 text-[#A5ABB0] sm:text-base">Pour une question sur un produit, son prix ou sa disponibilité, contactez directement le vendeur. Votre conversation s’ouvrira dans WhatsApp.</p>
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#C8FF3D] px-6 py-3 text-center text-sm font-extrabold text-[#101214] transition-colors hover:bg-[#d8ff70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D] sm:w-auto">Écrire au vendeur sur WhatsApp <span aria-hidden="true">↗</span></a>
             <p className="mt-4 text-xs text-[#7F8991]">WhatsApp : {whatsappDisplay}</p>
+            {settings.supportEmail && (
+              <p className="mt-3 text-sm text-[#A5ABB0]">
+                E-mail : <a href={`mailto:${settings.supportEmail}`} className="font-semibold text-[#C8FF3D] hover:underline">{settings.supportEmail}</a>
+              </p>
+            )}
           </div>
         </div>
       </div>
