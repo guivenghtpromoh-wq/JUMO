@@ -289,6 +289,11 @@ export const AdminProducts: React.FC = () => {
 
   const handleDelete = async (p: Product) => {
     try {
+      const media = await listProductMedia(p.id);
+      const uploadedMedia = media.filter((item) =>
+        item.url.startsWith('/api/media/') || item.url.includes('/storage/v1/object/public/'),
+      );
+      await Promise.all(uploadedMedia.map((item) => deleteUploadedMedia(item.url)));
       await deleteProduct(p.id);
       if (firebaseUser) {
         await writeAuditLog({
