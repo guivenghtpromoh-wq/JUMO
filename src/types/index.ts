@@ -3,6 +3,7 @@ export type Timestamp = string | null;
 export type Language = 'fr' | 'en';
 export type Currency = 'EUR' | 'USD' | 'CAD' | 'HTG';
 export type ProductStatus = 'draft' | 'published' | 'archived';
+export type ProductType = 'nutrition' | 'accessory' | 'clothing' | 'footwear' | 'equipment';
 export type UserRole = 'customer' | 'admin';
 export type OrderStatus =
   | 'pending'
@@ -82,6 +83,7 @@ export interface Brand {
 
 export interface Product {
   id: string;
+  productType: ProductType;
   slug: string;
   name: string;
   subtitle?: string;
