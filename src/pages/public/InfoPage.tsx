@@ -13,10 +13,10 @@ const GENERAL_MESSAGE = 'Bonjour, je souhaite avoir des informations sur les pro
 const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: { h: string; p: string }[] }> = {
   'a-propos': {
     title: 'À propos de JUMO',
-    subtitle: 'Notre catalogue de nutrition sportive.',
+    subtitle: 'Un catalogue de nutrition, de vêtements et d’équipements pour le sport.',
     sections: [
-      { h: 'Notre approche', p: 'JUMO présente une sélection de produits de nutrition sportive. Chaque fiche rassemble les informations disponibles, les photos et le prix affiché pour vous aider à faire votre choix.' },
-      { h: 'Des informations produit claires', p: 'Les compositions, valeurs nutritionnelles, ingrédients et allergènes sont affichés lorsqu’ils ont été renseignés pour le produit concerné. Pour toute précision, contactez directement le vendeur.' },
+      { h: 'Notre approche', p: 'JUMO présente une sélection d’articles pour accompagner l’entraînement : nutrition sportive, accessoires, vêtements, chaussures et équipements. Chaque fiche rassemble les informations disponibles, les photos et le prix affiché pour vous aider à faire votre choix.' },
+      { h: 'Des informations produit claires', p: 'Les détails varient selon le type de produit. Les informations nutritionnelles sont affichées pour les produits concernés ; les tailles, pointures, options et caractéristiques sont présentées lorsqu’elles sont disponibles. Pour toute précision, contactez directement le vendeur.' },
     ],
   },
   faq: {
@@ -85,7 +85,8 @@ export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
   useSeo({
     title: `${isContact ? 'Contact' : isKnownPage ? content.title : 'Page introuvable'} — JUMO`,
     description: isContact ? 'Contactez directement le vendeur JUMO sur WhatsApp.' : isKnownPage ? content.subtitle : 'Cette page ne fait pas partie des informations publiques JUMO.',
-    canonicalUrl: `https://jumo-vitrine.pages.dev/infos/${encodeURIComponent(slug)}`,
+    canonicalUrl: isKnownPage ? `https://jumo-vitrine.pages.dev/infos/${encodeURIComponent(slug)}` : 'https://jumo-vitrine.pages.dev/',
+    robots: isKnownPage ? 'index, follow' : 'noindex, follow',
   });
 
   if (!isKnownPage) {
