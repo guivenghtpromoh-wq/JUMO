@@ -11,7 +11,7 @@ import {
   saveCategory,
   saveStoreSettings,
   writeAuditLog,
-} from '../../services/firestoreService.ts';
+} from '../../services/supabaseService.ts';
 import { Button, Input, Textarea, useToast } from '../../components/ui/Primitives.tsx';
 import type { AuditLog, Brand, Category, Language } from '../../types/index.ts';
 
