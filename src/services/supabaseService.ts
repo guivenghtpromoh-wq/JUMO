@@ -121,6 +121,16 @@ export async function saveProductVariant(productId: string, variantId: string, d
 export async function deleteProductVariant(productId: string, variantId: string): Promise<void> {
   const {error}=await supabase.from('product_variants').delete().eq('id',sanitizeId(variantId)).eq('product_id',sanitizeId(productId)); fail(error); await syncProductRollupFromVariants(productId);
 }
+export async function adjustProductStock(params:{productId:string;delta:number;reason:InventoryReason;note?:string;actorUid:string}):Promise<number>{
+  const {data,error}=await supabase.rpc('jumo_adjust_product_stock',{
+    p_product_id:sanitizeId(params.productId),
+    p_delta:params.delta,
+    p_reason:params.reason,
+    p_note:params.note||null,
+    p_actor_uid:params.actorUid,
+  });
+  fail(error); return Number(data);
+}
 export async function adjustVariantStock(params:{productId:string;productName:string;variantId:string;sku:string;delta:number;reason:InventoryReason;note?:string;actorUid:string}):Promise<number>{
   const {data,error}=await supabase.rpc('jumo_adjust_variant_stock',{p_product_id:sanitizeId(params.productId),p_variant_id:sanitizeId(params.variantId),p_delta:params.delta,p_reason:params.reason,p_note:params.note||null,p_actor_uid:params.actorUid,p_product_name:params.productName.slice(0,140),p_sku:params.sku.slice(0,64)});
   fail(error); return Number(data);
