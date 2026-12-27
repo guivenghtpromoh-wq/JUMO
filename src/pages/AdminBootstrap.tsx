@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '../lib/supabase.ts';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/supabaseConfig.ts';
 import { useAuth } from '../hooks/useAuth.tsx';
 import { JumoLogo } from '../icons/JumoLogo.tsx';
 import { Button, Input } from '../components/ui/Primitives.tsx';
@@ -63,11 +64,13 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
     if (password !== confirmation) { setError('Les deux mots de passe ne correspondent pas.'); return; }
     setLoading(true);
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke('jumo-admin-bootstrap', {
-        body: { activationToken, fullName, username, birthDate, email, password },
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/jumo-admin-bootstrap`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ activationToken, fullName, username, birthDate, email, password }),
       });
-      if (invokeError) throw invokeError;
-      if (!data?.success) throw new Error(data?.error || 'Création du compte impossible.');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data?.success) throw new Error(data?.error || 'Création du compte impossible.');
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) throw signInError;
       await beginAuthenticator();
