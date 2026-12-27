@@ -371,12 +371,36 @@ export const AdminProducts: React.FC = () => {
       });
       const updated = await listProductMedia(manageProd.id);
       setMediaList(updated);
+      if (res.kind === 'image' && !manageProd.primaryImageUrl) {
+        await savePrimaryImage(res.url);
+      }
       await Promise.all([load(), refreshCatalog()]);
       toast.push(`${res.kind === 'video' ? 'Vidéo' : 'Image'} téléversée avec succès.`, 'success');
     } catch (err) {
       toast.push(err instanceof Error ? err.message : 'Échec du téléversement.', 'error');
     } finally {
       setUploadPct(null);
+    }
+  };
+
+  const savePrimaryImage = async (url?: string) => {
+    if (!manageProd) return;
+    const { id, createdAt, updatedAt, ...productData } = manageProd;
+    await saveProduct(id, { ...productData, primaryImageUrl: url }, false);
+    const updatedProduct = { ...manageProd, primaryImageUrl: url };
+    setManageProd(updatedProduct);
+    setProducts((current) => current.map((product) => product.id === id ? updatedProduct : product));
+    await refreshCatalog();
+  };
+
+  const handleSetPrimaryImage = async (media: ProductMedia) => {
+    if (!manageProd || media.kind !== 'image') return;
+    try {
+      await savePrimaryImage(media.url);
+      toast.push('Photo principale mise à jour.', 'success');
+    } catch (error) {
+      console.error('Primary image update failed:', error);
+      toast.push('Impossible de définir cette photo comme image principale.', 'error');
     }
   };
 
@@ -387,9 +411,16 @@ export const AdminProducts: React.FC = () => {
       if (m.url.startsWith('/api/media/')) {
         await deleteUploadedMedia(m.url);
       }
-      setMediaList((prev) => prev.filter((x) => x.id !== m.id));
+      const remaining = mediaList.filter((item) => item.id !== m.id);
+      setMediaList(remaining);
+      if (m.kind === 'image' && manageProd.primaryImageUrl === m.url) {
+        const nextPrimary = remaining.find((item) => item.kind === 'image')?.url;
+        await savePrimaryImage(nextPrimary);
+      }
+      await load();
       toast.push('Média supprimé.', 'success');
-    } catch {
+    } catch (error) {
+      console.error('Media deletion failed:', error);
       toast.push('Erreur lors de la suppression du média.', 'error');
     }
   };
