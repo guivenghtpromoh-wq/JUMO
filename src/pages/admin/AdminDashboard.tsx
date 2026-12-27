@@ -8,7 +8,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useAuth } from '../../hooks/useAuth.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
 import { formatDate, formatMoney, ORDER_STATUS_LABELS } from '../../lib/format.ts';
@@ -18,7 +17,7 @@ import {
   listProducts,
   listProductVariants,
 } from '../../services/firestoreService.ts';
-import { Button, Skeleton, useToast } from '../../components/ui/Primitives.tsx';
+import { Skeleton, useToast } from '../../components/ui/Primitives.tsx';
 import type { Order, Product, ProductVariant, UserProfile } from '../../types/index.ts';
 
 interface AdminDashboardProps {
