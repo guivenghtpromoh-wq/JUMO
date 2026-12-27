@@ -70,6 +70,10 @@ export const AdminInventory: React.FC = () => {
     void load();
   }, []);
 
+  const totalUnits = rows.reduce((sum, row) => sum + row.variant.stockQuantity, 0);
+  const lowStockCount = rows.filter((row) => row.variant.stockQuantity <= row.variant.lowStockThreshold).length;
+  const outOfStockCount = rows.filter((row) => row.variant.stockQuantity === 0).length;
+
   const handleAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected || !firebaseUser) return;
@@ -109,6 +113,12 @@ export const AdminInventory: React.FC = () => {
         <p className="text-sm text-[#A5ABB0] mt-1">
           Ajustements transactionnels avec prévention de stock négatif et journalisation complète.
         </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Unités en stock</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-white">{totalUnits.toLocaleString('fr-HT')}</p></div>
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes à surveiller</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E5B64A]">{lowStockCount}</p></div>
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes épuisées</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E35D5B]">{outOfStockCount}</p></div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:hidden">
