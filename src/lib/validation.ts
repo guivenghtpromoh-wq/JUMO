@@ -85,7 +85,7 @@ export const variantSchema = z.object({
   sku: z.string().trim().min(2, 'SKU requis.').max(64),
   formatLabel: z.string().trim().min(1, 'Format requis.').max(60),
   flavorLabel: z.string().trim().min(1, 'Saveur requise.').max(60),
-  priceCents: z.number().int().min(0).max(100000000),
+  priceCents: z.number().int().min(1, 'Le prix doit être supérieur à zéro.').max(100000000),
   compareAtCents: z.number().int().min(0).max(100000000).optional(),
   stockQuantity: z.number().int().min(0).max(1000000),
   lowStockThreshold: z.number().int().min(0).max(10000),
