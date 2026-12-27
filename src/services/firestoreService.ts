@@ -159,13 +159,21 @@ export async function listBrands(includeInactive = false): Promise<Brand[]> {
   }
 }
 
-export async function saveBrand(id: string, data: Omit<Brand, 'id' | 'createdAt'>): Promise<void> {
+export async function saveBrand(
+  id: string,
+  data: Omit<Brand, 'id' | 'createdAt'>,
+  isNew = false,
+): Promise<void> {
   const safeId = sanitizeId(id);
   try {
-    await setDoc(doc(db, 'brands', safeId), {
-      ...data,
-      createdAt: serverTimestamp(),
-    });
+    if (isNew) {
+      await setDoc(doc(db, 'brands', safeId), {
+        ...data,
+        createdAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(doc(db, 'brands', safeId), data);
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `brands/${safeId}`);
   }
