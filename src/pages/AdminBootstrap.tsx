@@ -7,11 +7,10 @@ import { Button, Input } from '../components/ui/Primitives.tsx';
 
 const ADMIN_EMAIL = 'guivenghtpromo@gmail.com';
 
-type Step = 'password' | 'set-password' | 'enroll' | 'challenge' | 'complete';
+type Step = 'password' | 'enroll-start' | 'enroll' | 'challenge' | 'set-password' | 'complete';
 
 export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean) => void }> = ({ navigate }) => {
   const { refreshAssurance } = useAuth();
-  const [email] = useState(ADMIN_EMAIL);
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [code, setCode] = useState('');
@@ -26,7 +25,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
   useEffect(() => {
     let active = true;
     supabase.auth.getUser().then(({ data }) => {
-      if (active && data.user?.email?.toLowerCase() === ADMIN_EMAIL) setStep('set-password');
+      if (active && data.user?.email?.toLowerCase() === ADMIN_EMAIL) setStep('enroll-start');
     });
     return () => { active = false; };
   }, []);
@@ -108,8 +107,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
       });
       if (verifyError) throw verifyError;
       await refreshAssurance();
-      setStep('complete');
-      navigate('/admin', true);
+      setStep('set-password');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Code invalide. Réessaie.');
     } finally {
@@ -123,17 +121,25 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
         <JumoLogo variant="horizontal" tone="dark-bg" height={28} className="mx-auto mb-7" />
         <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D] text-center">Sécurité administrateur</p>
         <h1 className="mt-3 text-2xl font-bold text-center">
-          {step === 'password' ? 'Connexion administrateur' : step === 'set-password' ? 'Définir ton mot de passe' : step === 'enroll' ? 'Configurer Google Authenticator' : 'Vérification en deux étapes'}
+          {step === 'password' ? 'Connexion administrateur' : step === 'enroll-start' || step === 'enroll' ? 'Configurer Google Authenticator' : step === 'set-password' ? 'Définir ton mot de passe' : 'Vérification en deux étapes'}
         </h1>
         <p className="mt-3 text-sm leading-6 text-[#A5ABB0] text-center">
           {step === 'password'
             ? 'Connecte-toi avec ton mot de passe administrateur.'
-            : step === 'set-password'
-              ? 'Ta session administrateur est déjà ouverte. Définis un mot de passe personnel avant de configurer le code à usage unique.'
-              : step === 'enroll'
+            : step === 'enroll-start' || step === 'enroll'
+              ? 'Scanne ce QR code avec Google Authenticator, puis saisis le code généré.'
+              : step === 'set-password'
+                ? 'Google Authenticator est maintenant vérifié. Définis ton mot de passe pour les prochaines connexions.'
+                : step === 'enroll'
               ? 'Scanne ce QR code avec Google Authenticator, puis saisis le code généré.'
               : 'Ouvre Google Authenticator et saisis le code à 6 chiffres pour continuer.'}
         </p>
+
+        {step === 'enroll-start' && (
+          <div className="mt-7 space-y-4">
+            <Button type="button" className="w-full" loading={loading} onClick={() => { setLoading(true); setError(''); void beginAuthenticator().catch((cause) => setError(cause instanceof Error ? cause.message : 'Impossible de démarrer Google Authenticator.')).finally(() => setLoading(false)); }}>Afficher le QR code Google Authenticator</Button>
+          </div>
+        )}
 
         {step === 'set-password' && (
           <form onSubmit={setInitialPassword} className="mt-7 space-y-4">
@@ -145,7 +151,6 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
 
         {step === 'password' && (
           <form onSubmit={signIn} className="mt-7 space-y-4">
-            <Input label="Adresse administrateur" type="email" value={email} readOnly autoComplete="username" />
             <Input label="Mot de passe" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
             <Button type="submit" className="w-full" loading={loading}>Continuer</Button>
           </form>
