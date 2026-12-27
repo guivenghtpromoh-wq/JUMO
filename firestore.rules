@@ -368,7 +368,9 @@ service cloud.firestore {
         && data.currency is string && data.currency in ['EUR', 'USD', 'CAD', 'HTG']
         && data.defaultLanguage is string && data.defaultLanguage in ['fr', 'en']
         && isOptionalString(data, 'supportEmail', 200)
-        && (!('whatsappPhone' in data) || (data.whatsappPhone is string && data.whatsappPhone.matches('^[0-9]{8,15}        && (!('catalogSeeded' in data) || data.catalogSeeded is bool)
+        && (!('whatsappPhone' in data) || (data.whatsappPhone is string && data.whatsappPhone.matches('^[0-9]{8,15}$')))
+        && isOptionalNumber(data, 'taxRatePercent', 0, 40)
+        && (!('catalogSeeded' in data) || data.catalogSeeded is bool)
         && data.updatedAt is timestamp;
     }
 
