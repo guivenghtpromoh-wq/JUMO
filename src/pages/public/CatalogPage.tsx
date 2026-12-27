@@ -31,11 +31,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
   const [compareList, setCompareList] = useState<Product[]>([]);
   const [compareOpen, setCompareOpen] = useState(params.get('compare') === '1');
+  const selectedCategoryId = categories.find(
+    (category) => category.id === categoryFilter || category.slug === categoryFilter,
+  )?.id || categoryFilter;
 
   useSeo({
-    title: 'Boutique & Catalogue Protéines — JUMO',
+    title: 'Catalogue sport & nutrition — JUMO',
     description:
-      'Filtrez les protéines JUMO par catégorie, marque, format, saveur, prix et disponibilité. Comparez les valeurs nutritionnelles.',
+      'Parcourez les protéines, accessoires, vêtements, chaussures et équipements sportifs JUMO par catégorie, marque, prix et disponibilité.',
+    canonicalUrl: 'https://jumo-vitrine.pages.dev/catalogue',
   });
 
   const allFormats = useMemo(
@@ -57,7 +61,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
         const hay = `${p.name} ${p.subtitle || ''} ${p.brandName || ''} ${p.categoryName || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
-      if (categoryFilter && p.categoryId !== categoryFilter) return false;
+      if (selectedCategoryId && p.categoryId !== selectedCategoryId) return false;
       if (brandFilter && p.brandId !== brandFilter) return false;
       if (formatFilter && !(p.formats || []).includes(formatFilter)) return false;
       if (flavorFilter && !(p.flavors || []).includes(flavorFilter)) return false;
@@ -85,7 +89,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
         sorted.sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
     }
     return sorted;
-  }, [products, query, categoryFilter, brandFilter, formatFilter, flavorFilter, onlyInStock, minPrice, maxPrice, sortBy]);
+  }, [products, query, selectedCategoryId, brandFilter, formatFilter, flavorFilter, onlyInStock, minPrice, maxPrice, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -128,7 +132,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Rechercher un produit..."
+            placeholder="Rechercher protéines, gants, vêtements, chaussures..."
+            aria-label="Rechercher dans le catalogue"
             className="pl-10"
           />
         </div>
@@ -136,7 +141,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
 
       <Select
         label="Catégorie"
-        value={categoryFilter}
+        value={selectedCategoryId}
         onChange={(e) => {
           setCategoryFilter(e.target.value);
           setPage(1);
@@ -170,7 +175,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
 
       {allFormats.length > 0 && (
         <Select
-          label="Format"
+          label="Taille, pointure ou format"
           value={formatFilter}
           onChange={(e) => {
             setFormatFilter(e.target.value);
@@ -188,7 +193,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
 
       {allFlavors.length > 0 && (
         <Select
-          label="Saveur"
+          label="Couleur ou saveur"
           value={flavorFilter}
           onChange={(e) => {
             setFlavorFilter(e.target.value);
@@ -206,7 +211,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
 
       <div className="grid grid-cols-2 gap-3">
         <Input
-          label="Prix min"
+          label="Prix minimum (HTG)"
           type="number"
           min="0"
           value={minPrice}
@@ -217,7 +222,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
           placeholder="0"
         />
         <Input
-          label="Prix max"
+          label="Prix maximum (HTG)"
           type="number"
           min="0"
           value={maxPrice}
@@ -252,13 +257,13 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-6 border-b border-[#343A40]">
         <div>
-          <h1 className="text-[30px] sm:text-[38px] font-bold tracking-tight text-[#F5F5F5]">Catalogue</h1>
+          <h1 className="text-[30px] sm:text-[38px] font-bold tracking-tight text-[#F5F5F5]" >Tous les produits</h1>
           <p className="text-sm text-[#A5ABB0] mt-1 tabular-nums">
             {filtered.length} produit{filtered.length > 1 ? 's' : ''} affiché{filtered.length > 1 ? 's' : ''}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           {compareList.length > 0 && (
             <Button variant="secondary" size="sm" onClick={() => setCompareOpen(true)}>
               <ScaleIcon size={16} />
@@ -269,19 +274,21 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
             variant="secondary"
             size="sm"
             className="lg:hidden"
+            aria-expanded={showFiltersMobile}
+            aria-controls="catalog-mobile-filters"
             onClick={() => setShowFiltersMobile((v) => !v)}
           >
             <FilterIcon size={16} />
-            Filtres
+            {showFiltersMobile ? 'Masquer les filtres' : 'Filtres'}
           </Button>
           <select
             aria-label="Trier les produits"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="h-10 rounded-md bg-[#202429] border border-[#343A40] px-3 text-xs font-medium text-[#F5F5F5] outline-none focus:border-[#C8FF3D]"
+            className="h-11 min-w-0 flex-1 rounded-md border border-[#343A40] bg-[#202429] px-3 text-xs font-medium text-[#F5F5F5] outline-none focus:border-[#C8FF3D] sm:flex-none"
           >
             <option value="featured">Sélection JUMO</option>
-            <option value="bestsellers">Meilleures ventes</option>
+            <option value="bestsellers">Sélection du vendeur</option>
             <option value="price-asc">Prix croissant</option>
             <option value="price-desc">Prix décroissant</option>
             <option value="protein-desc">Protéines / dose (décroissant)</option>
@@ -289,14 +296,12 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
         </div>
       </div>
 
-      {showFiltersMobile && (
-        <div className="lg:hidden mb-6 bg-[#202429] border border-[#343A40] rounded-lg p-5">
-          {FilterControls}
-        </div>
-      )}
+      <div id="catalog-mobile-filters" hidden={!showFiltersMobile} className="mb-6 rounded-2xl border border-[#343A40] bg-[#191D21] p-4 sm:p-5 lg:hidden">
+        {FilterControls}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <aside className="hidden lg:block lg:col-span-3 sticky top-24 bg-[#202429] border border-[#343A40] rounded-lg p-5">
+        <aside className="sticky top-24 hidden rounded-2xl border border-[#343A40] bg-[#191D21] p-5 lg:col-span-3 lg:block">
           <h2 className="text-sm font-semibold text-[#F5F5F5] mb-4">Filtrer</h2>
           {FilterControls}
         </aside>
@@ -318,7 +323,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
               ))}
             </div>
           ) : paged.length === 0 ? (
-            <div className="bg-[#202429] border border-[#343A40] rounded-lg p-12 text-center">
+            <div className="rounded-2xl border border-[#343A40] bg-[#191D21] px-5 py-12 text-center sm:px-10">
               <h3 className="text-lg font-semibold text-[#F5F5F5]">Aucun produit trouvé</h3>
               <p className="text-sm text-[#A5ABB0] mt-2">
                 Ajustez vos filtres ou réinitialisez votre recherche pour parcourir tout le catalogue.
@@ -344,7 +349,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
               </div>
 
               {totalPages > 1 && (
-                <div className="mt-10 flex items-center justify-center gap-2">
+                <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
                   <Button
                     variant="secondary"
                     size="sm"

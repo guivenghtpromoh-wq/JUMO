@@ -1,199 +1,157 @@
-import React, { useState } from 'react';
-import { JUMO_ASSETS } from '../../data/initialCatalog.ts';
+import React from 'react';
+import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
-import { contactSchema } from '../../lib/validation.ts';
-import { submitContactMessage } from '../../services/firestoreService.ts';
-import { Button, ImageWithFallback, Input, Textarea, useToast } from '../../components/ui/Primitives.tsx';
+import { Button, ImageWithFallback } from '../../components/ui/Primitives.tsx';
 
 interface InfoPageProps {
   slug: string;
   navigate: (to: string) => void;
 }
 
+const GENERAL_MESSAGE = 'Bonjour, je souhaite avoir des informations sur les produits JUMO.';
+
 const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: { h: string; p: string }[] }> = {
   'a-propos': {
     title: 'À propos de JUMO',
-    subtitle: 'Fuel Your Potential.',
+    subtitle: 'Notre catalogue de nutrition sportive.',
     sections: [
-      {
-        h: 'Notre approche',
-        p: 'JUMO développe une gamme claire de protéines et compléments alimentaires destinée aux sportifs qui recherchent des étiquettes lisibles, des variantes bien suivies et une expérience d’achat transparente.',
-      },
-      {
-        h: 'Transparence nutritionnelle',
-        p: 'Nous affichons systématiquement la teneur en protéines, glucides, sucres, lipides et BCAA par dose ainsi que les ingrédients et allergènes connus.',
-      },
+      { h: 'Notre approche', p: 'JUMO présente une sélection de produits de nutrition sportive. Chaque fiche rassemble les informations disponibles, les photos et le prix affiché pour vous aider à faire votre choix.' },
+      { h: 'Des informations produit claires', p: 'Les compositions, valeurs nutritionnelles, ingrédients et allergènes sont affichés lorsqu’ils ont été renseignés pour le produit concerné. Pour toute précision, contactez directement le vendeur.' },
     ],
   },
   faq: {
     title: 'Questions fréquentes',
-    subtitle: 'Réponses rapides sur les produits, les commandes et les livraisons.',
+    subtitle: 'Les informations essentielles pour parcourir le catalogue JUMO.',
     sections: [
-      {
-        h: 'Comment choisir entre Whey Isolate et Whey Concentrate ?',
-        p: 'La Whey Isolate contient généralement davantage de protéines par dose avec moins de sucres et de lipides. La Whey Concentrate offre une texture plus ronde et un profil polyvalent au quotidien.',
-      },
-      {
-        h: 'Quand ma commande est-elle confirmée ?',
-        p: 'Toute commande commence en statut « Paiement en attente ». Elle passe en préparation dès confirmation réelle du paiement côté serveur ou par notre équipe.',
-      },
-      {
-        h: 'Puis-je suivre l’expédition ?',
-        p: 'Oui. Chaque commande dispose d’un historique horodaté accessible dans votre espace client.',
-      },
+      { h: 'Comment connaître la disponibilité ?', p: 'Ouvrez la fiche du produit et contactez le vendeur avec le bouton WhatsApp. La disponibilité est confirmée directement avec lui.' },
+      { h: 'Comment acheter un produit ?', p: 'Le site présente le catalogue et les prix. Il ne comporte pas de panier ni de paiement en ligne : échangez avec le vendeur sur WhatsApp pour convenir de la suite.' },
+      { h: 'Les prix sont-ils affichés en gourdes ?', p: 'Oui. Les prix visibles dans le catalogue sont affichés en gourdes haïtiennes (HTG). Confirmez le prix et les modalités avec le vendeur avant de conclure.' },
+      { h: 'Puis-je obtenir plus de détails ?', p: 'Les fiches produits affichent les informations disponibles. Vous pouvez demander au vendeur toute précision complémentaire.' },
     ],
   },
   livraison: {
     title: 'Livraison',
-    subtitle: 'Frais et délais affichés clairement avant validation finale.',
+    subtitle: 'Les modalités sont à convenir directement avec le vendeur.',
     sections: [
-      {
-        h: 'Modes disponibles',
-        p: 'Les méthodes de livraison et seuils de gratuité sont configurés depuis l’administration JUMO et calculés automatiquement au panier et au checkout.',
-      },
-      {
-        h: 'Suivi de colis',
-        p: 'Lorsque la commande est expédiée, le numéro de suivi est ajouté par l’équipe et affiché dans votre compte client.',
-      },
+      { h: 'Modalités de livraison', p: 'Les options de livraison, les délais et les éventuels frais dépendent de votre destination et sont à confirmer directement avec le vendeur sur WhatsApp.' },
+      { h: 'Avant de conclure', p: 'Demandez au vendeur de confirmer les frais, le délai estimé et les modalités de remise du produit.' },
     ],
   },
   retours: {
-    title: 'Retours et remboursements',
-    subtitle: 'Conditions applicables aux produits de nutrition sportive.',
+    title: 'Retours et échanges',
+    subtitle: 'Contactez le vendeur pour connaître les conditions applicables.',
     sections: [
-      {
-        h: 'Produits scellés',
-        p: 'Pour des raisons d’hygiène et de sécurité alimentaire, seuls les produits non ouverts avec leur opercule d’origine intact peuvent faire l’objet d’un retour sous 14 jours.',
-      },
-      {
-        h: 'Demande de retour',
-        p: 'Contactez notre service client via la page Contact en indiquant votre numéro de commande.',
-      },
+      { h: 'Conditions', p: 'Les possibilités de retour ou d’échange doivent être discutées et confirmées directement avec le vendeur avant l’achat.' },
+      { h: 'Faire une demande', p: 'Contactez le vendeur sur WhatsApp en précisant le produit concerné et la nature de votre demande.' },
     ],
   },
   cgv: {
-    title: 'Conditions générales de vente',
-    subtitle: 'Cadre applicable aux commandes passées sur la boutique JUMO.',
+    title: 'Informations de vente',
+    subtitle: 'Comment fonctionne le catalogue JUMO.',
     sections: [
-      {
-        h: 'Prix et devises',
-        p: 'Les prix sont enregistrés en unités monétaires entières et affichés toutes taxes applicables selon la configuration de la boutique.',
-      },
-      {
-        h: 'Validation des commandes',
-        p: 'Aucune commande n’est considérée payée sans vérification côté serveur ou validation manuelle du paiement déclaré.',
-      },
+      { h: 'Prix affichés', p: 'Les prix du catalogue sont affichés en gourdes haïtiennes (HTG). Le vendeur confirme le prix applicable et les éventuels frais avant l’achat.' },
+      { h: 'Prise de contact et achat', p: 'JUMO est un catalogue de présentation. Le site ne prend pas de commande et ne traite aucun paiement en ligne. La demande de disponibilité et les modalités d’achat sont convenues directement avec le vendeur sur WhatsApp.' },
     ],
   },
   confidentialite: {
     title: 'Politique de confidentialité',
-    subtitle: 'Protection et cloisonnement des données personnelles.',
+    subtitle: 'Informations sur les données utilisées lors de votre visite.',
     sections: [
-      {
-        h: 'Données collectées',
-        p: 'Votre adresse e-mail, téléphone et adresses de livraison sont isolés dans un espace privé accessible uniquement à votre compte et aux administrateurs autorisés.',
-      },
-      {
-        h: 'Conservation',
-        p: 'Vous pouvez consulter vos coordonnées et supprimer vos adresses enregistrées depuis votre compte client.',
-      },
+      { h: 'Préférences locales', p: 'Le site peut enregistrer dans le stockage local de votre navigateur votre préférence de langue et les recherches récentes, afin de faciliter votre navigation.' },
+      { h: 'Contact WhatsApp', p: 'Lorsque vous choisissez de contacter le vendeur, vous êtes redirigé vers WhatsApp. Les informations que vous transmettez dans cette conversation sont alors traitées par WhatsApp selon ses propres conditions et règles de confidentialité.' },
     ],
   },
   cookies: {
     title: 'Politique des cookies',
-    subtitle: 'Stockage local strictement nécessaire au fonctionnement de la boutique.',
+    subtitle: 'Stockage local utilisé pour faciliter la navigation.',
     sections: [
-      {
-        h: 'Usage fonctionnel',
-        p: 'JUMO utilise le stockage local du navigateur pour conserver votre panier invité, votre préférence de langue et l’historique local de vos recherches récentes.',
-      },
+      { h: 'Préférences et recherches', p: 'JUMO peut utiliser le stockage local du navigateur pour mémoriser la langue choisie et les recherches récentes. Vous pouvez effacer ces données depuis les paramètres de votre navigateur.' },
     ],
   },
 };
 
 export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
-  const toast = useToast();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
-  const [sending, setSending] = useState(false);
-
+  const { products, settings } = useStore();
+  const presentationProduct = products.find((product) => product.status === 'published' && product.primaryImageUrl);
+  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\D/g, '') || '50955362378';
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(GENERAL_MESSAGE)}`;
+  const whatsappDisplay = whatsappNumber.startsWith('509') && whatsappNumber.length === 11
+    ? `+509 ${whatsappNumber.slice(3, 7)} ${whatsappNumber.slice(7)}`
+    : `+${whatsappNumber}`;
   const isContact = slug === 'contact';
   const content = INFO_CONTENT[slug] || INFO_CONTENT['a-propos'];
+  const isKnownPage = isContact || Object.prototype.hasOwnProperty.call(INFO_CONTENT, slug);
 
   useSeo({
-    title: `${isContact ? 'Contact' : content.title} — JUMO`,
-    description: isContact ? 'Contactez l’équipe JUMO pour toute question sur nos produits ou commandes.' : content.subtitle,
+    title: `${isContact ? 'Contact' : isKnownPage ? content.title : 'Page introuvable'} — JUMO`,
+    description: isContact ? 'Contactez directement le vendeur JUMO sur WhatsApp.' : isKnownPage ? content.subtitle : 'Cette page ne fait pas partie des informations publiques JUMO.',
+    canonicalUrl: `https://jumo-vitrine.pages.dev/infos/${encodeURIComponent(slug)}`,
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = contactSchema.safeParse({ name, email, subject, message });
-    if (!parsed.success) {
-      toast.push(parsed.error.issues[0]?.message || 'Formulaire incomplet.', 'error');
-      return;
-    }
-    setSending(true);
-    try {
-      await submitContactMessage(parsed.data);
-      setName('');
-      setEmail('');
-      setSubject('');
-      setMessage('');
-      toast.push('Message envoyé. Nous vous répondrons rapidement.', 'success');
-    } catch {
-      toast.push('Erreur lors de l’envoi du message.', 'error');
-    } finally {
-      setSending(false);
-    }
-  };
+  if (!isKnownPage) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
+        <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#C8FF3D]">JUMO · Informations</p>
+        <h1 className="mt-3 text-3xl font-extrabold text-white">Page introuvable</h1>
+        <p className="mt-3 text-sm leading-6 text-[#A5ABB0]">Cette page n’existe pas ou n’est plus disponible.</p>
+        <Button className="mt-6" onClick={() => navigate('/infos/a-propos')}>Voir les informations</Button>
+      </div>
+    );
+  }
 
   if (isContact) {
     return (
-      <div className="max-w-[900px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <h1 className="text-[32px] font-bold text-[#F5F5F5] mb-2">Contact</h1>
-        <p className="text-sm text-[#A5ABB0] mb-8">
-          Une question sur un produit, une commande ou un partenariat ? Envoyez-nous un message directement.
-        </p>
-        <form onSubmit={handleSubmit} className="bg-[#202429] border border-[#343A40] rounded-lg p-6 sm:p-8 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label="Nom complet" value={name} onChange={(e) => setName(e.target.value)} required />
-            <Input label="Adresse e-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <div className="mx-auto max-w-[900px] px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl border border-[#C8FF3D]/20 bg-[#191D21] px-6 py-10 sm:px-10 sm:py-14">
+          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#C8FF3D]/10 blur-[80px]" />
+          <div className="relative max-w-2xl">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#C8FF3D]">Contact direct</p>
+            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">Parlons de votre prochain produit.</h1>
+            <p className="mt-5 text-sm leading-7 text-[#A5ABB0] sm:text-base">Pour une question sur un produit, son prix ou sa disponibilité, contactez directement le vendeur. Votre conversation s’ouvrira dans WhatsApp.</p>
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#C8FF3D] px-6 py-3 text-center text-sm font-extrabold text-[#101214] transition-colors hover:bg-[#d8ff70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D] sm:w-auto">Écrire au vendeur sur WhatsApp <span aria-hidden="true">↗</span></a>
+            <p className="mt-4 text-xs text-[#7F8991]">WhatsApp : {whatsappDisplay}</p>
+            {settings.supportEmail && (
+              <p className="mt-3 text-sm text-[#A5ABB0]">
+                E-mail : <a href={`mailto:${settings.supportEmail}`} className="font-semibold text-[#C8FF3D] hover:underline">{settings.supportEmail}</a>
+              </p>
+            )}
           </div>
-          <Input label="Sujet" value={subject} onChange={(e) => setSubject(e.target.value)} required />
-          <Textarea label="Message" value={message} onChange={(e) => setMessage(e.target.value)} required />
-          <Button type="submit" loading={sending}>Envoyer le message</Button>
-        </form>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-      <div className="space-y-2 border-b border-[#343A40] pb-6">
-        <h1 className="text-[32px] sm:text-[40px] font-bold text-[#F5F5F5] tracking-tight">{content.title}</h1>
-        <p className="text-base text-[#A5ABB0]">{content.subtitle}</p>
-      </div>
+    <div className="mx-auto max-w-[1000px] space-y-9 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <header className="space-y-3 border-b border-[#343A40] pb-7">
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[#C8FF3D]">JUMO · Informations</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">{content.title}</h1>
+        <p className="max-w-2xl text-sm leading-6 text-[#A5ABB0] sm:text-base">{content.subtitle}</p>
+      </header>
 
-      {slug === 'a-propos' && (
-        <div className="aspect-[16/9] rounded-lg overflow-hidden border border-[#343A40]">
-          <ImageWithFallback src={JUMO_ASSETS.heroLineup} alt="Gamme JUMO" />
+      {slug === 'a-propos' && presentationProduct && (
+        <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-white/10 bg-[#191D21] sm:rounded-3xl">
+          <ImageWithFallback src={presentationProduct.primaryImageUrl} alt={presentationProduct.name} className="h-full w-full object-contain" />
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-5 pb-5 pt-16 sm:px-8 sm:pb-7">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C8FF3D]">Produit du catalogue</p>
+            <p className="mt-1 text-xl font-extrabold text-white sm:text-2xl">{presentationProduct.name}</p>
+          </div>
         </div>
       )}
 
-      <div className="space-y-8">
-        {content.sections.map((sec) => (
-          <section key={sec.h} className="space-y-2">
-            <h2 className="text-xl font-bold text-[#F5F5F5]">{sec.h}</h2>
-            <p className="text-sm sm:text-[15px] text-[#A5ABB0] leading-relaxed max-w-3xl">{sec.p}</p>
+      <div className="grid gap-4 sm:gap-5">
+        {content.sections.map((section, index) => (
+          <section key={section.h} className="rounded-2xl border border-white/10 bg-[#191D21] p-5 sm:p-7">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C8FF3D]">0{index + 1}</p>
+            <h2 className="mt-2 text-lg font-bold text-white sm:text-xl">{section.h}</h2>
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-[#A5ABB0] sm:text-[15px]">{section.p}</p>
           </section>
         ))}
       </div>
 
-      <div className="pt-6 border-t border-[#343A40] flex flex-wrap gap-3">
+      <div className="flex flex-col gap-3 border-t border-[#343A40] pt-7 sm:flex-row">
         <Button onClick={() => navigate('/catalogue')}>Découvrir le catalogue</Button>
-        <Button variant="secondary" onClick={() => navigate('/infos/contact')}>Nous contacter</Button>
+        <Button variant="secondary" onClick={() => navigate('/infos/contact')}>Contacter le vendeur</Button>
       </div>
     </div>
   );

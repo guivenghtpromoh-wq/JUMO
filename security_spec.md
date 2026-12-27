@@ -1,25 +1,53 @@
-# JUMO — Security Specification (Phase 0)
+# JUMO — Security Specification
 
-## 1. Data Invariants
-1. **Admin Privilege Isolation**: Only verified owner email `guivenghtpromo@gmail.com` (`email_verified == true`) or UIDs present in `/admins/{uid}` possess admin privileges. Clients can never write to `/admins`.
-2. **Self-Assigned Role Prevention**: Users creating `/users/{uid}` must have `role == 'customer'` and `accountStatus == 'active'`; role escalation via profile update is denied.
-3. **PII Separation**: Email, phone, and shipping addresses live in `/users/{uid}/private/info` and `/users/{uid}/addresses/{addressId}` — readable exclusively by the owning UID or admin.
-4. **Order Integrity**: Clients creating an order must set `userId == request.auth.uid`, `status == 'pending_payment'` (or `'pending'`), and `paymentStatus == 'unpaid'`. Clients can never set `paymentStatus == 'paid'` or change order totals after creation.
-5. **Immutable Audit Trails**: `/inventoryMovements`, `/orders/{orderId}/history`, and `/auditLogs` cannot be modified or deleted by clients.
-6. **Review Moderation**: Customer-submitted reviews always start with `approved == false` until approved by an admin.
-7. **Temporal Integrity**: All `createdAt` and `updatedAt` timestamps on write must equal `request.time`.
-8. **Size & ID Poisoning Guards**: Every document ID matches `^[a-zA-Z0-9_\-]+$` (`<= 128` chars), and every string/array field enforces strict upper bounds.
+## 1. Application architecture
+- Supabase is the sole provider for application identity, PostgreSQL data and product media.
+- Cloudflare Pages serves the public storefront and administration frontend.
+- Cloudflare Worker `jumo-api` proxies media requests to the Supabase Edge Function.
+- No Firebase or Firestore service is used by the active `refonte-site-vitrine` application.
+- The public frontend contains only the Supabase publishable key. Secret and service-role keys must remain in server-side Supabase secrets and must never be committed.
 
-## 2. The Dirty Dozen Adversarial Payloads
-1. **Privilege Escalation on Signup**: `POST /users/{uid}` with `role: "admin"`. Expected: `PERMISSION_DENIED`.
-2. **Email Spoofing Admin**: Auth token with `email: "guivenghtpromo@gmail.com", email_verified: false` reading `/orders`. Expected: `PERMISSION_DENIED`.
-3. **Forged Paid Order**: `POST /orders/{id}` with `paymentStatus: "paid", status: "paid"`. Expected: `PERMISSION_DENIED`.
-4. **Shadow Ghost Field**: `POST /products/{id}` or `/users/{uid}` with extra field `isVerified: true`. Expected: `PERMISSION_DENIED`.
-5. **ID Poisoning**: `PUT /users/{1500_char_id}` or path with invalid characters. Expected: `PERMISSION_DENIED`.
-6. **Cross-User PII Read**: Customer A attempting `GET /users/{customerB}/private/info`. Expected: `PERMISSION_DENIED`.
-7. **Cross-User Order Scrape**: Customer A calling `LIST /orders` without `userId == customerA`. Expected: `PERMISSION_DENIED`.
-8. **Self-Approving Review**: Customer submitting `/reviews/{id}` with `approved: true`. Expected: `PERMISSION_DENIED`.
-9. **Audit Log Tampering**: Admin or user attempting `DELETE /auditLogs/{id}` or `UPDATE /inventoryMovements/{id}`. Expected: `PERMISSION_DENIED`.
-10. **Forged Client Timestamp**: `POST /orders/{id}` with backdated `createdAt` (`!= request.time`). Expected: `PERMISSION_DENIED`.
-11. **Value Poisoning on Update**: Updating `/users/{uid}` `displayName` to a boolean or 20KB string. Expected: `PERMISSION_DENIED`.
-12. **Draft Product Leak**: Unauthenticated visitor attempting `GET /products/{draftProductId}`. Expected: `PERMISSION_DENIED`.
+## 2. Administrator authentication
+- The initial administrator account is created only through a single-use, expiring bootstrap activation token.
+- The administrator signs in through Supabase Auth and must complete TOTP multi-factor authentication.
+- Sensitive administration operations require an authenticated, confirmed account with JWT assurance level `aal2`.
+- Authorization uses trusted `app_metadata` and the configured administrator identity; user-editable profile metadata must never grant administrator access.
+- Bootstrap tokens, passwords, TOTP secrets and recovery codes must never be stored in source control, logs or public documentation.
+
+## 3. Database access
+- Row Level Security is enabled on every exposed application table.
+- Public visitors may read only active public catalogue data and public store settings.
+- Public visitors may create contact messages only through the explicitly permitted insert policy; they cannot read or manage private messages.
+- Only an authorized administrator at `aal2` may modify catalogue, inventory, settings and audit data.
+- Stock updates use a database function that checks administrator authorization, prevents negative stock and records inventory movements atomically.
+- No fake or demo catalogue data may be written to production.
+
+## 4. Product media
+- The `jumo-product-media` bucket is public-read; public-read access is intentional for published product media.
+- Upload and deletion are mediated by the `jumo-media` Edge Function and require administrator authentication at `aal2`.
+- The Edge Function accepts browser requests only from `https://jumo-vitrine.pages.dev`.
+- The function validates the media MIME type, file signature, file size and product object path before writing or deleting.
+- Storage writes use a server-only Supabase secret. No browser-side policy may grant public upload or delete access.
+- The Cloudflare Worker applies its own exact-origin allowlist and proxies only the media routes.
+
+## 5. Repository and deployment
+- Never commit `.env`, credentials, access tokens, private keys, bootstrap activation links or TOTP material.
+- `.env.example` may contain variable names and empty placeholders only.
+- Frontend publishable keys and public project identifiers are not substitutes for server secrets; database security must rely on RLS and server-side authorization.
+- Production deployment is performed through Cloudflare Pages and Cloudflare Workers. The active work branch is `refonte-site-vitrine`; do not deploy or merge unrelated legacy code from `main` without review.
+- Before release, inspect the complete commit history and GitHub secret-scanning alerts, not only the latest file versions.
+
+## 6. Required release checks
+- Run dependency installation, TypeScript checks and a production build.
+- Verify anonymous visitors cannot modify protected tables or upload/delete media.
+- Verify an administrator with `aal2` can perform permitted actions and an administrator at `aal1` is denied.
+- Verify upload, public retrieval and deletion for supported image and video formats.
+- Verify invalid MIME/signature, oversized files, invalid paths and disallowed origins are rejected.
+- Verify stock cannot become negative and successful adjustments are audited.
+- Review Supabase security/performance advisors, Cloudflare security settings and GitHub dependency/secret alerts before production release.
+
+## 7. Database privilege hardening
+- The `anon` role has only SELECT privileges on public catalogue tables (`products`, `categories`, `brands`, `product_variants`, `product_media`, `store_settings`) and INSERT on `contact_messages`.
+- Anonymous INSERT/UPDATE/DELETE/SELECT access to administration, inventory and audit tables is not granted.
+- Inventory adjustment RPCs verify administrator authorization at `aal2`, bind the actor UID to the authenticated UID, reject zero or negative resulting stock, validate movement reasons, and record product/variant identifiers from database records.
+- The one-time bootstrap token table has RLS enabled, no client policies, and no direct `anon` or `authenticated` privileges. Its token-consumption function is executable only by `service_role`.

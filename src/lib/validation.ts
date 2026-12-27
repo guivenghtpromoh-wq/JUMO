@@ -54,14 +54,15 @@ export const reviewSchema = z.object({
 });
 
 export const productSchema = z.object({
+  productType: z.enum(['nutrition', 'accessory', 'clothing', 'footwear', 'equipment']),
   name: z.string().trim().min(2, 'Nom requis.').max(LIMITS.NAME_MAX),
   slug: z.string().trim().min(1, 'Slug requis.').max(LIMITS.SLUG_MAX).regex(/^[a-z0-9\-]+$/, 'Lettres minuscules, chiffres et tirets uniquement.'),
   subtitle: z.string().trim().max(200).optional(),
-  description: z.string().trim().min(10, 'Description requise (10 caractères min).').max(LIMITS.DESC_MAX),
+  description: z.string().trim().max(LIMITS.DESC_MAX),
   categoryId: z.string().trim().min(1, 'Catégorie requise.').max(128),
   brandId: z.string().trim().min(1, 'Marque requise.').max(128),
   status: z.enum(['draft', 'published', 'archived']),
-  priceCents: z.number().int().min(0).max(100000000),
+  priceCents: z.number().int().min(1, 'Le prix doit être supérieur à zéro.').max(100000000),
   compareAtCents: z.number().int().min(0).max(100000000).optional(),
   proteinGramsPerServing: z.number().min(0).max(200),
   servingSizeGrams: z.number().min(1).max(500),
@@ -79,20 +80,26 @@ export const productSchema = z.object({
   isFeatured: z.boolean(),
   isBestSeller: z.boolean(),
   isNewArrival: z.boolean(),
-});
+}).refine(
+  (product) => product.compareAtCents === undefined || product.compareAtCents > product.priceCents,
+  { message: 'Le prix précédent doit être supérieur au prix actuel.', path: ['compareAtCents'] },
+);
 
 export const variantSchema = z.object({
   sku: z.string().trim().min(2, 'SKU requis.').max(64),
   formatLabel: z.string().trim().min(1, 'Format requis.').max(60),
   flavorLabel: z.string().trim().min(1, 'Saveur requise.').max(60),
-  priceCents: z.number().int().min(0).max(100000000),
+  priceCents: z.number().int().min(1, 'Le prix doit être supérieur à zéro.').max(100000000),
   compareAtCents: z.number().int().min(0).max(100000000).optional(),
   stockQuantity: z.number().int().min(0).max(1000000),
   lowStockThreshold: z.number().int().min(0).max(10000),
   batchNumber: z.string().trim().max(60).optional(),
   expiryDate: z.string().trim().max(20).optional(),
   isAvailable: z.boolean(),
-});
+}).refine(
+  (variant) => variant.compareAtCents === undefined || variant.compareAtCents > variant.priceCents,
+  { message: 'Le prix précédent doit être supérieur au prix actuel.', path: ['compareAtCents'] },
+);
 
 export const couponSchema = z.object({
   code: z.string().trim().toUpperCase().min(2).max(40).regex(/^[A-Z0-9\-]+$/, 'Code alphanumérique majuscule uniquement.'),

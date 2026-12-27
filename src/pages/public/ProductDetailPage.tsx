@@ -1,650 +1,241 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowIcon,
-  HeartIcon,
-  MinusIcon,
-  PlusIcon,
-  ShoppingBagIcon,
-  StarIcon,
-  TruckIcon,
-} from '../../icons/JumoIcons.tsx';
-import { useAuth } from '../../hooks/useAuth.tsx';
-import { useCart } from '../../hooks/useCart.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
-import { formatDate, formatMoney } from '../../lib/format.ts';
-import { reviewSchema } from '../../lib/validation.ts';
-import {
-  getProductByIdOrSlug,
-  listProductMedia,
-  listProductReviews,
-  listProductVariants,
-  submitReview,
-} from '../../services/firestoreService.ts';
+import { formatMoney } from '../../lib/format.ts';
+import { getProductByIdOrSlug, listProductMedia } from '../../services/supabaseService.ts';
+import { Button, ImageWithFallback, Skeleton } from '../../components/ui/Primitives.tsx';
 import { ProductCard } from '../../components/product/ProductCard.tsx';
-import {
-  Button,
-  ImageWithFallback,
-  Input,
-  Modal,
-  Skeleton,
-  Textarea,
-  useToast,
-} from '../../components/ui/Primitives.tsx';
-import type { Product, ProductMedia, ProductVariant, Review } from '../../types/index.ts';
+import type { Product, ProductMedia } from '../../types/index.ts';
 
-interface ProductDetailPageProps {
-  slug: string;
-  navigate: (to: string) => void;
-}
-
+interface ProductDetailPageProps { slug: string; navigate: (to: string) => void; }
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navigate }) => {
-  const { products, currency, language } = useStore();
-  const { addItem, isWishlisted, toggleWishlist } = useCart();
-  const { firebaseUser, profile } = useAuth();
-  const toast = useToast();
-
+  const { currency, language, products, settings } = useStore();
+  const sellerWhatsApp = (settings.whatsappPhone || '50955362378').replace(/\D/g, '') || '50955362378';
   const [product, setProduct] = useState<Product | null>(null);
-  const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [media, setMedia] = useState<ProductMedia[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [selected, setSelected] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-
-  const [selectedMediaIdx, setSelectedMediaIdx] = useState(0);
-  const [zoomOpen, setZoomOpen] = useState(false);
-  const [selectedFormat, setSelectedFormat] = useState('');
-  const [selectedFlavor, setSelectedFlavor] = useState('');
-  const [qty, setQty] = useState(1);
-
-  // Review form state
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewTitle, setReviewTitle] = useState('');
-  const [reviewComment, setReviewComment] = useState('');
-  const [submittingReview, setSubmittingReview] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState('');
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    setNotFound(false);
-    const load = async () => {
+    setProduct(null);
+    setSelected(0);
+    setMedia([]);
+    setShareFeedback('');
+    void (async () => {
       try {
-        const prod = await getProductByIdOrSlug(slug, false);
+        const result = await getProductByIdOrSlug(slug, false);
         if (!active) return;
-        if (!prod) {
-          setNotFound(true);
-          setProduct(null);
-          setLoading(false);
-          return;
+        setProduct(result);
+        if (result) {
+          try {
+            const images = await listProductMedia(result.id);
+            if (active) setMedia(images.filter((item) => item.kind === 'image').sort((a, b) => a.sortOrder - b.sortOrder));
+          } catch (mediaError) {
+            console.error('Product media load failed:', mediaError);
+          }
         }
-        setProduct(prod);
-        const [vars, meds, revs] = await Promise.all([
-          listProductVariants(prod.id),
-          listProductMedia(prod.id),
-          listProductReviews(prod.id, false),
-        ]);
-        if (!active) return;
-        setVariants(vars);
-        setMedia(meds);
-        setReviews(revs);
-        const firstAvailable = vars.find((v) => v.isAvailable && v.stockQuantity > 0) || vars[0];
-        if (firstAvailable) {
-          setSelectedFormat(firstAvailable.formatLabel);
-          setSelectedFlavor(firstAvailable.flavorLabel);
-        }
-      } catch (err) {
-        console.error('Product load error:', err);
-        if (active) setNotFound(true);
+      } catch (error) {
+        console.error('Product detail load failed:', error);
+        if (active) setProduct(null);
       } finally {
         if (active) setLoading(false);
       }
-    };
-    void load();
-    return () => {
-      active = false;
-    };
+    })();
+    return () => { active = false; };
   }, [slug]);
-
-  const formats = useMemo(() => Array.from(new Set(variants.map((v) => v.formatLabel))), [variants]);
-  const flavors = useMemo(() => Array.from(new Set(variants.map((v) => v.flavorLabel))), [variants]);
-
-  const selectedVariant = useMemo(() => {
-    return (
-      variants.find((v) => v.formatLabel === selectedFormat && v.flavorLabel === selectedFlavor) ||
-      variants.find((v) => v.formatLabel === selectedFormat) ||
-      variants[0] ||
-      null
-    );
-  }, [variants, selectedFormat, selectedFlavor]);
-
-  const galleryItems: { kind: 'image' | 'video'; url: string; alt: string }[] = useMemo(() => {
-    if (media.length > 0) {
-      return media.map((m) => ({ kind: m.kind, url: m.url, alt: m.alt || product?.name || 'JUMO' }));
-    }
-    if (product?.primaryImageUrl) {
-      return [{ kind: 'image', url: product.primaryImageUrl, alt: product.name }];
-    }
-    return [];
-  }, [media, product]);
-
-  const currentMedia = galleryItems[selectedMediaIdx] || galleryItems[0] || null;
-  const priceCents = selectedVariant ? selectedVariant.priceCents : product?.priceCents ?? 0;
-  const compareAtCents = selectedVariant?.compareAtCents ?? product?.compareAtCents;
-  const inStock = selectedVariant
-    ? selectedVariant.isAvailable && selectedVariant.stockQuantity > 0
-    : (product?.totalStock ?? 0) > 0;
-  const maxQty = selectedVariant ? Math.min(99, selectedVariant.stockQuantity) : 10;
-
-  const similarProducts = useMemo(() => {
-    if (!product) return [];
-    return products
-      .filter((p) => p.id !== product.id && (p.categoryId === product.categoryId || p.isBestSeller))
-      .slice(0, 4);
-  }, [products, product]);
 
   useSeo({
     title: product ? `${product.name} — JUMO` : 'Produit — JUMO',
-    description: product?.subtitle || product?.description?.slice(0, 155) || 'Fiche produit nutrition sportive JUMO.',
-    jsonLd: product
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'Product',
-          name: product.name,
-          description: product.description,
-          brand: { '@type': 'Brand', name: product.brandName || 'JUMO' },
-          sku: selectedVariant?.sku,
-          offers: {
-            '@type': 'Offer',
-            price: (priceCents / 100).toFixed(2),
-            priceCurrency: currency,
-            availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          },
-        }
-      : null,
+    description: product?.description?.slice(0, 155) || 'Consultez les détails et le prix des produits JUMO.',
+    canonicalUrl: `${window.location.origin}/produit/${encodeURIComponent(slug)}`,
+    jsonLd: product ? {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: product.description || product.subtitle || `${product.name} — JUMO`,
+      image: product.primaryImageUrl ? [product.primaryImageUrl] : undefined,
+      sku: product.id,
+      brand: product.brandName ? { '@type': 'Brand', name: product.brandName } : undefined,
+      category: product.categoryName,
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'HTG',
+        price: (product.priceCents / 100).toFixed(2),
+        availability: product.totalStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        url: `${window.location.origin}/produit/${encodeURIComponent(slug)}`,
+      },
+    } : null,
   });
 
-  if (loading) {
-    return (
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          <Skeleton className="lg:col-span-6 aspect-square" />
-          <div className="lg:col-span-6 space-y-4">
-            <Skeleton className="h-8 w-1/3" />
-            <Skeleton className="h-12 w-3/4" />
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-14 w-full" />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const relatedProducts = useMemo(() => {
+    if (!product) return [];
+    return products
+      .filter((item) => item.status === 'published' && item.id !== product.id && item.categoryId === product.categoryId)
+      .slice(0, 4);
+  }, [products, product]);
 
-  if (notFound || !product) {
-    return (
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-        <h1 className="text-3xl font-bold text-[#F5F5F5]">Produit introuvable</h1>
-        <p className="text-sm text-[#A5ABB0] mt-2">
-          Ce produit n’existe pas ou n’est pas encore publié dans la boutique.
-        </p>
-        <div className="mt-6">
-          <Button onClick={() => navigate('/catalogue')}>Retour au catalogue</Button>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return (
+    <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-14">
+      <Skeleton className="aspect-square rounded-3xl" />
+      <div className="space-y-4"><Skeleton className="h-8 w-1/3" /><Skeleton className="h-12 w-3/4" /><Skeleton className="h-28 w-full" /><Skeleton className="h-14 w-full" /></div>
+    </div>
+  );
 
-  const wished = isWishlisted(product.id);
+  if (!product) return (
+    <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
+      <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#C8FF3D]">Catalogue JUMO</p>
+      <h1 className="mt-3 text-3xl font-extrabold text-white">Produit introuvable</h1>
+      <p className="mt-3 text-sm leading-6 text-[#A5ABB0]">Cet article n'est plus disponible dans le catalogue public.</p>
+      <Button className="mt-6" onClick={() => navigate('/catalogue')}>Retour aux produits</Button>
+    </div>
+  );
 
-  const handleAdd = async () => {
-    if (!inStock) return;
-    const varId = selectedVariant?.id || 'default';
-    await addItem({
-      productId: product.id,
-      variantId: varId,
-      productSlug: product.slug,
-      productName: product.name,
-      formatLabel: selectedVariant?.formatLabel || 'Standard',
-      flavorLabel: selectedVariant?.flavorLabel || 'Nature',
-      imageUrl: product.primaryImageUrl,
-      unitPriceCents: priceCents,
-      quantity: Math.min(maxQty || 1, Math.max(1, qty)),
-    });
-    toast.push(`${product.name} ajouté au panier.`, 'success');
-  };
-
-  const handleWish = async () => {
-    if (!firebaseUser) {
-      toast.push('Connectez-vous pour enregistrer ce produit en favori.', 'info');
-      navigate('/compte');
-      return;
-    }
-    const added = await toggleWishlist(product.id);
-    toast.push(added ? 'Ajouté aux favoris.' : 'Retiré des favoris.', 'success');
-  };
-
-  const handleReviewSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!firebaseUser) {
-      toast.push('Connectez-vous pour publier un avis.', 'info');
-      navigate('/compte');
-      return;
-    }
-    const parsed = reviewSchema.safeParse({
-      rating: reviewRating,
-      title: reviewTitle,
-      comment: reviewComment,
-    });
-    if (!parsed.success) {
-      toast.push(parsed.error.issues[0]?.message || 'Avis invalide.', 'error');
-      return;
-    }
-    setSubmittingReview(true);
+  const images = media.length ? media : product.primaryImageUrl ? [{
+    id: 'primary', productId: product.id, kind: 'image' as const,
+    url: product.primaryImageUrl, alt: product.name, sortOrder: 0,
+  }] : [];
+  const activeImage = images[selected] || images[0];
+  const available = product.totalStock > 0;
+  const price = formatMoney(product.priceCents, currency, language);
+  const message = `Bonjour, je suis intéressé(e) par le produit « ${product.name} » au prix affiché de ${price}. Est-il disponible ? Voici le lien : ${window.location.href}`;
+  const whatsappUrl = `https://wa.me/${sellerWhatsApp}?text=${encodeURIComponent(message)}`;
+  const handleShare = async () => {
+    const shareData = { title: `${product.name} — JUMO`, text: `Découvrez ${product.name} sur JUMO.`, url: window.location.href };
     try {
-      await submitReview({
-        productId: product.id,
-        userId: firebaseUser.uid,
-        authorName: profile?.displayName || firebaseUser.displayName || 'Client JUMO',
-        ...parsed.data,
-      });
-      setReviewTitle('');
-      setReviewComment('');
-      setReviewRating(5);
-      toast.push('Merci ! Votre avis sera publié après modération.', 'success');
-    } catch {
-      toast.push('Impossible d’enregistrer votre avis pour le moment.', 'error');
-    } finally {
-      setSubmittingReview(false);
+      if (navigator.share) {
+        await navigator.share(shareData);
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(window.location.href);
+        setShareFeedback('Lien copié');
+        return;
+      }
+      window.prompt('Copiez le lien du produit :', window.location.href);
+    } catch (error) {
+      if (error instanceof Error && error.name !== 'AbortError') setShareFeedback('Partage indisponible sur cet appareil');
     }
   };
 
   return (
-    <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-      {/* Breadcrumb */}
-      <nav className="flex flex-wrap items-center gap-2 text-xs text-[#A5ABB0] mb-6" aria-label="Fil d’Ariane">
-        <button type="button" onClick={() => navigate('/')} className="hover:text-[#F5F5F5] cursor-pointer">
-          Accueil
-        </button>
+    <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-9 lg:px-8 lg:py-14">
+      <nav aria-label="Fil d’Ariane" className="mb-6 flex min-w-0 items-center gap-2 overflow-hidden text-xs text-[#858E96] sm:mb-9">
+        <button type="button" onClick={() => navigate('/')} className="shrink-0 rounded py-2 hover:text-white focus-visible:outline-2 focus-visible:outline-[#C8FF3D]">Accueil</button>
         <span aria-hidden="true">/</span>
-        <button type="button" onClick={() => navigate('/catalogue')} className="hover:text-[#F5F5F5] cursor-pointer">
-          Boutique
-        </button>
-        {product.categoryName && (
-          <>
-            <span aria-hidden="true">/</span>
-            <button
-              type="button"
-              onClick={() => navigate(`/catalogue?cat=${product.categoryId}`)}
-              className="hover:text-[#F5F5F5] cursor-pointer"
-            >
-              {product.categoryName}
-            </button>
-          </>
-        )}
+        <button type="button" onClick={() => navigate('/catalogue')} className="shrink-0 rounded py-2 hover:text-white focus-visible:outline-2 focus-visible:outline-[#C8FF3D]">Produits</button>
         <span aria-hidden="true">/</span>
-        <span className="text-[#F5F5F5]">{product.name}</span>
+        <span className="truncate text-white" aria-current="page">{product.name}</span>
       </nav>
 
-      {/* Main Split: Sticky Gallery + Contiguous Purchase Module */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-3">
-          <div className="relative aspect-square bg-[#202429] border border-[#343A40] rounded-lg overflow-hidden">
-            {currentMedia?.kind === 'video' ? (
-              <video src={currentMedia.url} controls className="w-full h-full object-cover" />
+      <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
+        <div className="min-w-0 space-y-3 lg:sticky lg:top-28">
+          <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-[#191D21] sm:rounded-[28px]">
+            {activeImage ? (
+              <ImageWithFallback src={activeImage.url} alt={activeImage.alt || product.name} className="h-full w-full object-contain" />
             ) : (
-              <button
-                type="button"
-                onClick={() => currentMedia && setZoomOpen(true)}
-                className="w-full h-full block cursor-zoom-in"
-                aria-label="Agrandir l’image"
-              >
-                <ImageWithFallback
-                  src={currentMedia?.url}
-                  alt={currentMedia?.alt || product.name}
-                  loading="eager"
-                />
-              </button>
+              <div className="flex h-full items-center justify-center px-6 text-center text-sm text-[#737D85]">Aucune photo disponible pour ce produit.</div>
             )}
+            {images.length > 1 && <span className="absolute bottom-3 right-3 rounded-full border border-white/10 bg-black/65 px-3 py-1.5 text-[11px] font-semibold text-white">{selected + 1} / {images.length}</span>}
           </div>
-          {galleryItems.length > 1 && (
-            <div className="flex gap-2.5 overflow-x-auto pb-1">
-              {galleryItems.map((m, idx) => (
-                <button
-                  key={`${m.url}-${idx}`}
-                  type="button"
-                  onClick={() => setSelectedMediaIdx(idx)}
-                  className={`w-20 h-20 shrink-0 rounded-md overflow-hidden border cursor-pointer ${
-                    idx === selectedMediaIdx ? 'border-[#C8FF3D]' : 'border-[#343A40]'
-                  }`}
-                >
-                  {m.kind === 'video' ? (
-                    <div className="w-full h-full bg-[#202429] flex items-center justify-center text-xs text-[#F5F5F5]">
-                      Vidéo
-                    </div>
-                  ) : (
-                    <ImageWithFallback src={m.url} alt={m.alt} />
-                  )}
+          {images.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto pb-2" aria-label="Photos du produit">
+              {images.map((image, index) => (
+                <button key={image.id} type="button" onClick={() => setSelected(index)} aria-label={`Afficher la photo ${index + 1}`} aria-pressed={selected === index}
+                  className={`h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl border-2 transition-colors sm:h-20 sm:w-20 ${selected === index ? 'border-[#C8FF3D]' : 'border-white/10 hover:border-white/40'}`}>
+                  <ImageWithFallback src={image.url} alt={image.alt || product.name} className="h-full w-full bg-[#14171A] object-contain p-1" />
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-6 space-y-6">
-          <div className="space-y-2 border-b border-[#343A40] pb-6">
-            <div className="flex items-center gap-2 text-xs text-[#A5ABB0]">
-              <span>{product.brandName || 'JUMO'}</span>
-              <span aria-hidden="true">·</span>
-              <span>{product.categoryName || 'Nutrition sportive'}</span>
-              {product.reviewCount > 0 && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 text-[#C8FF3D] tabular-nums">
-                    <StarIcon size={13} active />
-                    {product.ratingAvg.toFixed(1)} ({product.reviewCount})
-                  </span>
-                </>
-              )}
-            </div>
-            <h1 className="text-[28px] sm:text-[36px] font-bold tracking-tight text-[#F5F5F5] leading-tight">
-              {product.name}
-            </h1>
-            {product.subtitle && <p className="text-sm text-[#A5ABB0]">{product.subtitle}</p>}
-            <div className="flex items-baseline gap-3 pt-2">
-              <span className="text-2xl sm:text-3xl font-bold text-[#F5F5F5] tabular-nums">
-                {formatMoney(priceCents, currency, language)}
-              </span>
-              {compareAtCents !== undefined && compareAtCents > priceCents && (
-                <span className="text-base text-[#A5ABB0] line-through tabular-nums">
-                  {formatMoney(compareAtCents, currency, language)}
-                </span>
-              )}
-            </div>
-            <div className="text-xs font-medium pt-1">
-              {inStock ? (
-                <span className="text-[#38B879] tabular-nums">
-                  En stock
-                  {selectedVariant ? ` · ${selectedVariant.stockQuantity} disponible${selectedVariant.stockQuantity > 1 ? 's' : ''}` : ''}
-                </span>
-              ) : (
-                <span className="text-[#E35D5B]">Indisponible actuellement</span>
-              )}
-              {selectedVariant && (
-                <span className="text-[#A5ABB0] ml-2 tabular-nums">SKU : {selectedVariant.sku}</span>
-              )}
-            </div>
+        <div className="min-w-0 lg:pt-3">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#C8FF3D]">{product.categoryName || 'Collection JUMO'}</p>
+          <h1 className="mt-3 break-words text-3xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-4xl lg:text-5xl">{product.name}</h1>
+          {product.subtitle && <p className="mt-3 text-sm leading-6 text-[#A5ABB0] sm:text-base">{product.subtitle}</p>}
+          <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p className="text-3xl font-extrabold tabular-nums text-white sm:text-4xl">{price}</p>
+            <span className="text-xs text-[#7F8991]">Prix affiché en HTG</span>
+          </div>
+          <div className={`mt-4 inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold ${available ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300' : 'border-red-400/20 bg-red-400/10 text-red-300'}`}>
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${available ? 'bg-emerald-300' : 'bg-red-300'}`} />
+            {available ? 'Disponibilité à confirmer auprès du vendeur' : 'Actuellement indisponible'}
           </div>
 
-          {/* Variants: Format */}
-          {formats.length > 0 && (
-            <div className="space-y-2.5">
-              <div className="text-xs font-medium text-[#A5ABB0]">
-                Format : <span className="text-[#F5F5F5]">{selectedFormat}</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {formats.map((f) => {
-                  const active = f === selectedFormat;
-                  return (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => setSelectedFormat(f)}
-                      className={`h-11 px-4 rounded-md text-sm font-medium border transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#C8FF3D] text-[#101214] border-[#C8FF3D]'
-                          : 'bg-[#202429] text-[#F5F5F5] border-[#343A40] hover:border-[#A5ABB0]'
-                      }`}
-                    >
-                      {f}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Variants: Flavor */}
-          {flavors.length > 0 && (
-            <div className="space-y-2.5">
-              <div className="text-xs font-medium text-[#A5ABB0]">
-                Saveur : <span className="text-[#F5F5F5]">{selectedFlavor}</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {flavors.map((fl) => {
-                  const matchingVar = variants.find(
-                    (v) => v.formatLabel === selectedFormat && v.flavorLabel === fl,
-                  );
-                  const unavailable = !matchingVar || !matchingVar.isAvailable || matchingVar.stockQuantity <= 0;
-                  const active = fl === selectedFlavor;
-                  return (
-                    <button
-                      key={fl}
-                      type="button"
-                      onClick={() => setSelectedFlavor(fl)}
-                      className={`h-11 px-4 rounded-md text-sm font-medium border transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#C8FF3D] text-[#101214] border-[#C8FF3D]'
-                          : unavailable
-                            ? 'bg-[#16181B] text-[#6E767E] border-[#343A40] line-through'
-                            : 'bg-[#202429] text-[#F5F5F5] border-[#343A40] hover:border-[#A5ABB0]'
-                      }`}
-                    >
-                      {fl}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Quantity & Actions */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <div className="h-14 flex items-center bg-[#202429] border border-[#343A40] rounded-md px-2 shrink-0">
-              <button
-                type="button"
-                aria-label="Diminuer la quantité"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="w-10 h-10 inline-flex items-center justify-center text-[#F5F5F5] hover:bg-[#101214] rounded cursor-pointer"
-              >
-                <MinusIcon size={16} />
-              </button>
-              <span className="w-10 text-center text-sm font-semibold tabular-nums">{qty}</span>
-              <button
-                type="button"
-                aria-label="Augmenter la quantité"
-                onClick={() => setQty((q) => Math.min(maxQty || 1, q + 1))}
-                className="w-10 h-10 inline-flex items-center justify-center text-[#F5F5F5] hover:bg-[#101214] rounded cursor-pointer"
-              >
-                <PlusIcon size={16} />
-              </button>
-            </div>
-            <Button
-              size="lg"
-              disabled={!inStock}
-              onClick={handleAdd}
-              className="flex-1"
-            >
-              <ShoppingBagIcon size={18} />
-              {inStock ? 'Ajouter au panier' : 'Rupture de stock'}
-            </Button>
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={handleWish}
-              aria-label={wished ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-              className="px-4"
-            >
-              <HeartIcon size={18} active={wished} className={wished ? 'text-[#C8FF3D]' : ''} />
-            </Button>
+          <div className="mt-7 border-y border-white/10 py-6 sm:mt-8">
+            <h2 className="text-sm font-bold text-white">À propos de ce produit</h2>
+            <p className="mt-3 whitespace-pre-line text-sm leading-7 text-[#A5ABB0]">{product.description || 'Aucune description supplémentaire pour le moment.'}</p>
           </div>
 
-          {/* Quick Macro Highlights */}
-          <div className="grid grid-cols-3 gap-4 py-5 border-y border-[#343A40]">
-            <div>
-              <div className="text-xl font-bold text-[#F5F5F5] tabular-nums">{product.proteinGramsPerServing} g</div>
-              <div className="text-xs text-[#A5ABB0]">Protéines / dose</div>
-            </div>
-            <div>
-              <div className="text-xl font-bold text-[#F5F5F5] tabular-nums">{product.servingSizeGrams} g</div>
-              <div className="text-xs text-[#A5ABB0]">Taille de dose</div>
-            </div>
-            <div>
-              <div className="text-xl font-bold text-[#F5F5F5] tabular-nums">{product.servingsCount ?? '—'}</div>
-              <div className="text-xs text-[#A5ABB0]">Portions</div>
-            </div>
-          </div>
-
-          {/* Description & Delivery Info */}
-          <div className="space-y-4 text-sm text-[#A5ABB0] leading-relaxed">
-            <p className="text-[#F5F5F5]/90">{product.description}</p>
-            <div className="flex items-start gap-3 pt-2 text-xs">
-              <TruckIcon size={18} className="text-[#C8FF3D] shrink-0 mt-0.5" />
-              <div>
-                <span className="text-[#F5F5F5] font-medium">Livraison & retours :</span> frais calculés avant validation
-                finale dans le parcours de paiement. Retours possibles sous 14 jours pour tout produit scellé.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Detailed Nutrition, Ingredients & Manufacturer */}
-      <div className="mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-6 bg-[#202429] border border-[#343A40] rounded-lg p-6">
-          <h2 className="text-lg font-bold text-[#F5F5F5] mb-4">Valeurs nutritionnelles (par dose)</h2>
-          <table className="w-full text-sm border-collapse">
-            <tbody>
-              {[
-                ['Taille de la portion', `${product.servingSizeGrams} g`],
-                ['Énergie', product.caloriesPerServing !== undefined ? `${product.caloriesPerServing} kcal` : '—'],
-                ['Protéines', `${product.proteinGramsPerServing} g`],
-                ['Glucides', product.carbsGramsPerServing !== undefined ? `${product.carbsGramsPerServing} g` : '—'],
-                ['Dont sucres', product.sugarGramsPerServing !== undefined ? `${product.sugarGramsPerServing} g` : '—'],
-                ['Lipides', product.fatGramsPerServing !== undefined ? `${product.fatGramsPerServing} g` : '—'],
-                ['BCAA', product.bcaaGramsPerServing !== undefined ? `${product.bcaaGramsPerServing} g` : '—'],
-              ].map(([label, value]) => (
-                <tr key={label} className="border-b border-[#343A40]/70 last:border-b-0">
-                  <td className="py-3 text-[#A5ABB0]">{label}</td>
-                  <td className="py-3 text-right font-semibold text-[#F5F5F5] tabular-nums">{value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="lg:col-span-6 bg-[#202429] border border-[#343A40] rounded-lg p-6 space-y-5 text-sm">
-          <div>
-            <h2 className="text-base font-bold text-[#F5F5F5] mb-2">Ingrédients</h2>
-            <p className="text-[#A5ABB0] leading-relaxed">{product.ingredients || 'Non renseigné.'}</p>
-          </div>
-          <div className="pt-4 border-t border-[#343A40]">
-            <h3 className="text-base font-bold text-[#F5F5F5] mb-2">Allergènes</h3>
-            <p className="text-[#A5ABB0] leading-relaxed">{product.allergens || 'Consulter l’étiquette du pot.'}</p>
-          </div>
-          <div className="pt-4 border-t border-[#343A40]">
-            <h3 className="text-base font-bold text-[#F5F5F5] mb-2">Conseils d’utilisation</h3>
-            <p className="text-[#A5ABB0] leading-relaxed">{product.usageDirections || 'Suivre la dose indiquée sur l’emballage.'}</p>
-          </div>
-          {product.manufacturerInfo && (
-            <div className="pt-4 border-t border-[#343A40]">
-              <h3 className="text-base font-bold text-[#F5F5F5] mb-2">Fabricant & conservation</h3>
-              <p className="text-[#A5ABB0] leading-relaxed">{product.manufacturerInfo}</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Reviews */}
-      <section className="mt-16 pt-12 border-t border-[#343A40]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          <div className="lg:col-span-7 space-y-4">
-            <h2 className="text-2xl font-bold text-[#F5F5F5]">Avis clients ({reviews.length})</h2>
-            {reviews.length === 0 ? (
-              <p className="text-sm text-[#A5ABB0]">Aucun avis approuvé pour ce produit pour le moment.</p>
-            ) : (
-              reviews.map((r) => (
-                <div key={r.id} className="bg-[#202429] border border-[#343A40] rounded-lg p-5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1 text-[#C8FF3D]">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <StarIcon key={n} size={14} active={n <= r.rating} />
-                      ))}
-                    </div>
-                    <span className="text-xs text-[#A5ABB0]">{formatDate(r.createdAt, language)}</span>
+          {(product.productType === 'nutrition' && (product.proteinGramsPerServing > 0 || product.servingSizeGrams > 0 || product.caloriesPerServing || product.carbsGramsPerServing || product.fatGramsPerServing || product.sugarGramsPerServing || product.bcaaGramsPerServing)) && (
+            <section className="mt-7" aria-labelledby="nutrition-title">
+              <h2 id="nutrition-title" className="text-sm font-bold text-white">Informations nutritionnelles</h2>
+              <p className="mt-1 text-xs text-[#7F8991]">Valeurs par portion, selon les informations fournies pour ce produit.</p>
+              <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {[
+                  ['Protéines', product.proteinGramsPerServing, 'g'],
+                  ['Calories', product.caloriesPerServing, 'kcal'],
+                  ['Glucides', product.carbsGramsPerServing, 'g'],
+                  ['Lipides', product.fatGramsPerServing, 'g'],
+                  ['Sucres', product.sugarGramsPerServing, 'g'],
+                  ['BCAA', product.bcaaGramsPerServing, 'g'],
+                ].filter((item) => item[1] !== undefined && Number(item[1]) > 0).map(([label, value, unit]) => (
+                  <div key={String(label)} className="rounded-xl border border-white/10 bg-white/[0.025] px-3 py-3">
+                    <dt className="text-[11px] text-[#8E989F]">{label}</dt>
+                    <dd className="mt-1 text-lg font-bold tabular-nums text-white">{value} <span className="text-xs font-medium text-[#8E989F]">{unit}</span></dd>
                   </div>
-                  <h3 className="text-sm font-semibold text-[#F5F5F5]">{r.title}</h3>
-                  <p className="text-sm text-[#A5ABB0] leading-relaxed">{r.comment}</p>
-                  <div className="text-xs font-medium text-[#F5F5F5]">{r.authorName}</div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <div className="lg:col-span-5">
-            <form onSubmit={handleReviewSubmit} className="bg-[#202429] border border-[#343A40] rounded-lg p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#F5F5F5]">Partager votre avis</h3>
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setReviewRating(n)}
-                    aria-label={`${n} étoile${n > 1 ? 's' : ''}`}
-                    className={`p-1.5 cursor-pointer ${n <= reviewRating ? 'text-[#C8FF3D]' : 'text-[#A5ABB0]'}`}
-                  >
-                    <StarIcon size={20} active={n <= reviewRating} />
-                  </button>
                 ))}
-              </div>
-              <Input
-                label="Titre"
-                value={reviewTitle}
-                onChange={(e) => setReviewTitle(e.target.value)}
-                placeholder="Ex. Bonne solubilité"
-                required
-              />
-              <Textarea
-                label="Votre avis"
-                value={reviewComment}
-                onChange={(e) => setReviewComment(e.target.value)}
-                placeholder="Décrivez votre expérience avec ce produit..."
-                required
-              />
-              <Button type="submit" loading={submittingReview} className="w-full">
-                Envoyer mon avis
-              </Button>
-            </form>
+              </dl>
+              {product.servingSizeGrams > 0 && <p className="mt-3 text-xs text-[#8E989F]">Portion : {product.servingSizeGrams} g{product.servingsCount ? ` · ${product.servingsCount} portions` : ''}</p>}
+            </section>
+          )}
+
+          {(product.formats?.length || product.flavors?.length) && (
+            <section className="mt-7 space-y-4">
+              <h2 className="text-sm font-bold text-white">Tailles, pointures, formats et options</h2>
+              {product.formats && product.formats.length > 0 && <div><p className="mb-2 text-xs text-[#8E989F]">Formats</p><div className="flex flex-wrap gap-2">{product.formats.map((format) => <span key={format} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-[#D9DEE1]">{format}</span>)}</div></div>}
+              {product.flavors && product.flavors.length > 0 && <div><p className="mb-2 text-xs text-[#8E989F]">Saveurs</p><div className="flex flex-wrap gap-2">{product.flavors.map((flavor) => <span key={flavor} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-[#D9DEE1]">{flavor}</span>)}</div></div>}
+            </section>
+          )}
+
+          {(product.ingredients || product.allergens || product.usageDirections || product.manufacturerInfo) && (
+            <section className="mt-7 space-y-4">
+              {product.ingredients && <div><h2 className="text-sm font-bold text-white">Ingrédients</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#A5ABB0]">{product.ingredients}</p></div>}
+              {product.allergens && <div><h2 className="text-sm font-bold text-white">Allergènes</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#A5ABB0]">{product.allergens}</p></div>}
+              {product.usageDirections && <div><h2 className="text-sm font-bold text-white">Conseils d’utilisation</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#A5ABB0]">{product.usageDirections}</p></div>}
+              {product.manufacturerInfo && <div><h2 className="text-sm font-bold text-white">Informations fabricant</h2><p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#A5ABB0]">{product.manufacturerInfo}</p></div>}
+            </section>
+          )}
+
+          <div className="mt-8 space-y-3 lg:mt-9">
+            {available ? (
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#C8FF3D] px-5 py-3 text-center text-sm font-extrabold text-[#101214] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#d8ff70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D]">
+                Contacter le vendeur sur WhatsApp <span aria-hidden="true">↗</span>
+              </a>
+            ) : <button type="button" disabled className="min-h-14 w-full cursor-not-allowed rounded-xl bg-[#292E32] px-5 text-sm font-bold text-[#7F8991]">Produit indisponible</button>}
+            <button type="button" onClick={() => void handleShare()} className="flex min-h-12 w-full items-center justify-center rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-[#C8FF3D]/60 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8FF3D]">
+              {shareFeedback || 'Partager ce produit'}
+            </button>
+            <p className="text-center text-xs leading-5 text-[#7F8991]">La disponibilité, le prix final et les modalités d’achat sont à confirmer directement avec le vendeur.</p>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* Similar Products */}
-      {similarProducts.length > 0 && (
-        <section className="mt-16 pt-12 border-t border-[#343A40]">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-[#F5F5F5]">Produits similaires</h2>
-            <button
-              type="button"
-              onClick={() => navigate('/catalogue')}
-              className="text-sm font-semibold text-[#C8FF3D] hover:underline inline-flex items-center gap-1 cursor-pointer"
-            >
-              Tout voir
-              <ArrowIcon size={15} />
-            </button>
+      {relatedProducts.length > 0 && (
+        <section className="mt-16 border-t border-white/10 pt-10 sm:mt-20">
+          <div className="flex items-end justify-between gap-4">
+            <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C8FF3D]">À découvrir</p><h2 className="mt-2 text-2xl font-extrabold text-white sm:text-3xl">Dans la même catégorie</h2></div>
+            <button type="button" onClick={() => navigate('/catalogue')} className="shrink-0 text-xs font-bold text-[#C8FF3D] hover:underline sm:text-sm">Tout voir</button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {similarProducts.map((p) => (
-              <ProductCard key={p.id} product={p} onOpen={(s) => navigate(`/produit/${s}`)} />
-            ))}
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {relatedProducts.map((item) => <ProductCard key={item.id} product={item} onOpen={(nextSlug) => navigate(`/produit/${nextSlug}`)} />)}
           </div>
         </section>
       )}
-
-      {/* Image Zoom Modal */}
-      <Modal open={zoomOpen} onClose={() => setZoomOpen(false)} title={product.name} maxWidthClass="max-w-3xl">
-        <div className="aspect-square bg-[#101214] rounded-md overflow-hidden">
-          <ImageWithFallback src={currentMedia?.url} alt={currentMedia?.alt || product.name} />
-        </div>
-      </Modal>
+      <div className="mt-12 border-t border-white/10 pt-7"><Button variant="secondary" onClick={() => navigate('/catalogue')}>Continuer à explorer les produits</Button></div>
     </div>
   );
 };

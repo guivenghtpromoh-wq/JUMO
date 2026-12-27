@@ -9,6 +9,7 @@ import {
 import { useAuth } from '../../hooks/useAuth.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
+import { useRouter } from '../../hooks/useRouter.ts';
 import { formatMoney, slugify } from '../../lib/format.ts';
 import { productSchema, variantSchema } from '../../lib/validation.ts';
 import { deleteUploadedMedia, uploadMediaWithProgress } from '../../lib/mediaUpload.ts';
@@ -25,7 +26,7 @@ import {
   saveProduct,
   saveProductVariant,
   writeAuditLog,
-} from '../../services/firestoreService.ts';
+} from '../../services/supabaseService.ts';
 import {
   Button,
   ImageWithFallback,
@@ -37,8 +38,15 @@ import {
 } from '../../components/ui/Primitives.tsx';
 import type { Brand, Category, Product, ProductMedia, ProductStatus, ProductVariant } from '../../types/index.ts';
 
+const parseOptionalNumber = (value: string): number | undefined => {
+  if (!value.trim()) return undefined;
+  const parsed = Number(value.trim().replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
 export const AdminProducts: React.FC = () => {
-  const { firebaseUser } = useAuth();
+  const { navigate } = useRouter();
+  const { supabaseUser } = useAuth();
   const { currency, language, refreshCatalog } = useStore();
   const toast = useToast();
 
@@ -46,12 +54,25 @@ export const AdminProducts: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
-
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [saving, setSaving] = useState(false);
+  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!coverImageFile) {
+      setCoverPreviewUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(coverImageFile);
+    setCoverPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [coverImageFile]);
+
 
   const [form, setForm] = useState({
+    productType: 'nutrition' as Product['productType'],
     name: '',
     slug: '',
     subtitle: '',
@@ -59,16 +80,16 @@ export const AdminProducts: React.FC = () => {
     categoryId: '',
     brandId: '',
     status: 'draft' as ProductStatus,
-    priceEur: '39.90',
-    compareAtEur: '',
-    proteinGramsPerServing: '25',
-    servingSizeGrams: '30',
-    servingsCount: '30',
-    caloriesPerServing: '115',
-    carbsGramsPerServing: '1.5',
-    fatGramsPerServing: '0.8',
-    sugarGramsPerServing: '0.8',
-    bcaaGramsPerServing: '5.5',
+    priceHtg: '',
+    compareAtHtg: '',
+    proteinGramsPerServing: '',
+    servingSizeGrams: '',
+    servingsCount: '',
+    caloriesPerServing: '',
+    carbsGramsPerServing: '',
+    fatGramsPerServing: '',
+    sugarGramsPerServing: '',
+    bcaaGramsPerServing: '',
     ingredients: '',
     allergens: '',
     usageDirections: '',
@@ -76,8 +97,11 @@ export const AdminProducts: React.FC = () => {
     primaryImageUrl: '',
     isFeatured: false,
     isBestSeller: false,
-    isNewArrival: true,
+    isNewArrival: false,
   });
+
+  const selectableCategories = categories.filter((category) => category.isActive || category.id === form.categoryId);
+  const selectableBrands = brands.filter((brand) => brand.isActive || brand.id === form.brandId);
 
   // Variants & Media modal
   const [manageProd, setManageProd] = useState<Product | null>(null);
@@ -86,11 +110,11 @@ export const AdminProducts: React.FC = () => {
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [varForm, setVarForm] = useState({
     sku: '',
-    formatLabel: '1 kg',
-    flavorLabel: 'Vanille',
-    priceEur: '49.90',
-    stockQuantity: '10',
-    lowStockThreshold: '5',
+    formatLabel: '',
+    flavorLabel: '',
+    priceHtg: '',
+    stockQuantity: '',
+    lowStockThreshold: '',
     batchNumber: '',
     expiryDate: '',
     isAvailable: true,
@@ -122,24 +146,26 @@ export const AdminProducts: React.FC = () => {
 
   const openCreate = () => {
     setEditing(null);
+    setCoverImageFile(null);
     setForm({
+      productType: 'nutrition',
       name: '',
       slug: '',
       subtitle: '',
       description: '',
-      categoryId: categories[0]?.id || '',
-      brandId: brands[0]?.id || '',
+      categoryId: '',
+      brandId: '',
       status: 'draft',
-      priceEur: '39.90',
-      compareAtEur: '',
-      proteinGramsPerServing: '25',
-      servingSizeGrams: '30',
-      servingsCount: '30',
-      caloriesPerServing: '115',
-      carbsGramsPerServing: '1.5',
-      fatGramsPerServing: '0.8',
-      sugarGramsPerServing: '0.8',
-      bcaaGramsPerServing: '5.5',
+      priceHtg: '',
+      compareAtHtg: '',
+      proteinGramsPerServing: '',
+      servingSizeGrams: '',
+      servingsCount: '',
+      caloriesPerServing: '',
+      carbsGramsPerServing: '',
+      fatGramsPerServing: '',
+      sugarGramsPerServing: '',
+      bcaaGramsPerServing: '',
       ingredients: '',
       allergens: '',
       usageDirections: '',
@@ -147,14 +173,16 @@ export const AdminProducts: React.FC = () => {
       primaryImageUrl: '',
       isFeatured: false,
       isBestSeller: false,
-      isNewArrival: true,
+      isNewArrival: false,
     });
     setModalOpen(true);
   };
 
   const openEdit = (p: Product) => {
     setEditing(p);
+    setCoverImageFile(null);
     setForm({
+      productType: p.productType || 'nutrition',
       name: p.name,
       slug: p.slug,
       subtitle: p.subtitle || '',
@@ -162,10 +190,10 @@ export const AdminProducts: React.FC = () => {
       categoryId: p.categoryId,
       brandId: p.brandId,
       status: p.status,
-      priceEur: (p.priceCents / 100).toFixed(2),
-      compareAtEur: p.compareAtCents ? (p.compareAtCents / 100).toFixed(2) : '',
-      proteinGramsPerServing: String(p.proteinGramsPerServing),
-      servingSizeGrams: String(p.servingSizeGrams),
+      priceHtg: (p.priceCents / 100).toFixed(2),
+      compareAtHtg: p.compareAtCents ? (p.compareAtCents / 100).toFixed(2) : '',
+      proteinGramsPerServing: p.proteinGramsPerServing != null ? String(p.proteinGramsPerServing) : '',
+      servingSizeGrams: p.servingSizeGrams != null ? String(p.servingSizeGrams) : '',
       servingsCount: p.servingsCount !== undefined ? String(p.servingsCount) : '',
       caloriesPerServing: p.caloriesPerServing !== undefined ? String(p.caloriesPerServing) : '',
       carbsGramsPerServing: p.carbsGramsPerServing !== undefined ? String(p.carbsGramsPerServing) : '',
@@ -186,26 +214,29 @@ export const AdminProducts: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const priceCents = Math.round(Number(form.priceEur.replace(',', '.')) * 100);
-    const compareAtCents = form.compareAtEur ? Math.round(Number(form.compareAtEur.replace(',', '.')) * 100) : undefined;
+    const parsedPrice = parseOptionalNumber(form.priceHtg);
+    const priceCents = parsedPrice !== undefined ? Math.round(parsedPrice * 100) : Number.NaN;
+    const parsedCompareAt = parseOptionalNumber(form.compareAtHtg);
+    const compareAtCents = parsedCompareAt !== undefined ? Math.round(parsedCompareAt * 100) : undefined;
     const raw = {
+      productType: form.productType,
       name: form.name,
       slug: form.slug || slugify(form.name),
       subtitle: form.subtitle || undefined,
-      description: form.description,
+      description: form.description.trim(),
       categoryId: form.categoryId,
       brandId: form.brandId,
       status: form.status,
       priceCents,
       compareAtCents: compareAtCents && compareAtCents > 0 ? compareAtCents : undefined,
-      proteinGramsPerServing: Number(form.proteinGramsPerServing),
-      servingSizeGrams: Number(form.servingSizeGrams),
-      servingsCount: form.servingsCount ? Number(form.servingsCount) : undefined,
-      caloriesPerServing: form.caloriesPerServing ? Number(form.caloriesPerServing) : undefined,
-      carbsGramsPerServing: form.carbsGramsPerServing ? Number(form.carbsGramsPerServing) : undefined,
-      fatGramsPerServing: form.fatGramsPerServing ? Number(form.fatGramsPerServing) : undefined,
-      sugarGramsPerServing: form.sugarGramsPerServing ? Number(form.sugarGramsPerServing) : undefined,
-      bcaaGramsPerServing: form.bcaaGramsPerServing ? Number(form.bcaaGramsPerServing) : undefined,
+      proteinGramsPerServing: parseOptionalNumber(form.proteinGramsPerServing) ?? 0,
+      servingSizeGrams: parseOptionalNumber(form.servingSizeGrams) ?? 1,
+      servingsCount: parseOptionalNumber(form.servingsCount),
+      caloriesPerServing: parseOptionalNumber(form.caloriesPerServing),
+      carbsGramsPerServing: parseOptionalNumber(form.carbsGramsPerServing),
+      fatGramsPerServing: parseOptionalNumber(form.fatGramsPerServing),
+      sugarGramsPerServing: parseOptionalNumber(form.sugarGramsPerServing),
+      bcaaGramsPerServing: parseOptionalNumber(form.bcaaGramsPerServing),
       ingredients: form.ingredients || undefined,
       allergens: form.allergens || undefined,
       usageDirections: form.usageDirections || undefined,
@@ -223,29 +254,50 @@ export const AdminProducts: React.FC = () => {
     }
 
     setSaving(true);
+    let productSaved = false;
+    let mediaSaved = !coverImageFile;
     try {
       const cat = categories.find((c) => c.id === parsed.data.categoryId);
       const br = brands.find((b) => b.id === parsed.data.brandId);
       const id = editing ? editing.id : parsed.data.slug;
-      await saveProduct(
+      const wasEditing = Boolean(editing);
+      const savedProduct: Product = {
+        ...parsed.data,
         id,
-        {
-          ...parsed.data,
-          categoryName: cat?.name,
-          brandName: br?.name,
-          totalStock: editing?.totalStock ?? 0,
-          ratingAvg: editing?.ratingAvg ?? 0,
-          reviewCount: editing?.reviewCount ?? 0,
-          formats: editing?.formats ?? [],
-          flavors: editing?.flavors ?? [],
-        },
-        !editing,
-      );
-      if (firebaseUser) {
+        categoryName: cat?.name,
+        brandName: br?.name,
+        totalStock: editing?.totalStock ?? 0,
+        ratingAvg: editing?.ratingAvg ?? 0,
+        reviewCount: editing?.reviewCount ?? 0,
+        formats: editing?.formats ?? [],
+        flavors: editing?.flavors ?? [],
+      };
+      await saveProduct(id, savedProduct, !wasEditing);
+      productSaved = true;
+      setEditing(savedProduct);
+      if (coverImageFile) {
+        const uploaded = await uploadMediaWithProgress(coverImageFile, id, setUploadPct);
+        if (uploaded.kind !== 'image') throw new Error('Le fichier sélectionné doit être une image.');
+        await addProductMedia(id, {
+          kind: 'image',
+          url: uploaded.url,
+          alt: parsed.data.name,
+          mimeType: uploaded.mimeType,
+          sizeBytes: uploaded.sizeBytes,
+          sortOrder: 0,
+        });
+        mediaSaved = true;
+        const productWithImage: Product = { ...savedProduct, primaryImageUrl: uploaded.url };
+        await saveProduct(id, productWithImage, false);
+        setEditing(productWithImage);
+        mediaSaved = true;
+        setCoverImageFile(null);
+      }
+      if (supabaseUser) {
         await writeAuditLog({
-          actorUid: firebaseUser.uid,
-          actorEmail: firebaseUser.email || undefined,
-          action: editing ? 'product_updated' : 'product_created',
+          actorUid: supabaseUser.id,
+          actorEmail: supabaseUser.email || undefined,
+          action: wasEditing ? 'product_updated' : 'product_created',
           targetType: 'product',
           targetId: id,
           details: parsed.data.name,
@@ -253,10 +305,18 @@ export const AdminProducts: React.FC = () => {
       }
       setModalOpen(false);
       await Promise.all([load(), refreshCatalog()]);
-      toast.push(editing ? 'Produit mis à jour.' : 'Produit créé.', 'success');
+      toast.push(wasEditing ? 'Produit mis à jour.' : 'Produit créé.', 'success');
     } catch (err) {
-      console.error(err);
-      toast.push('Erreur lors de la sauvegarde du produit.', 'error');
+      console.error('Product save/upload failed:', err);
+      const reason = err instanceof Error ? err.message : 'Erreur inconnue.';
+      toast.push(
+        productSaved
+          ? mediaSaved
+            ? `Produit enregistré, mais une étape de finalisation a échoué : ${reason}`
+            : `Produit enregistré, mais la photo n'a pas été ajoutée : ${reason}. Tu peux réessayer sans recréer le produit.`
+          : `Impossible d'enregistrer le produit : ${reason}`,
+        'error',
+      );
     } finally {
       setSaving(false);
     }
@@ -286,12 +346,18 @@ export const AdminProducts: React.FC = () => {
   };
 
   const handleDelete = async (p: Product) => {
+    if (!window.confirm(`Supprimer définitivement « ${p.name} » et ses médias associés ?`)) return;
     try {
+      const media = await listProductMedia(p.id);
+      const uploadedMedia = media.filter((item) =>
+        item.url.includes('/storage/v1/object/public/'),
+      );
       await deleteProduct(p.id);
-      if (firebaseUser) {
+      const cleanup = await Promise.allSettled(uploadedMedia.map((item) => deleteUploadedMedia(item.url)));
+      if (supabaseUser) {
         await writeAuditLog({
-          actorUid: firebaseUser.uid,
-          actorEmail: firebaseUser.email || undefined,
+          actorUid: supabaseUser.id,
+          actorEmail: supabaseUser.email || undefined,
           action: 'product_deleted',
           targetType: 'product',
           targetId: p.id,
@@ -299,9 +365,14 @@ export const AdminProducts: React.FC = () => {
         });
       }
       await Promise.all([load(), refreshCatalog()]);
-      toast.push('Produit supprimé.', 'success');
-    } catch {
-      toast.push('Erreur lors de la suppression.', 'error');
+      const cleanupFailed = cleanup.some((result) => result.status === 'rejected');
+      toast.push(
+        cleanupFailed ? 'Produit supprimé. Certains fichiers médias restent à nettoyer.' : 'Produit supprimé.',
+        cleanupFailed ? 'info' : 'success',
+      );
+    } catch (error) {
+      console.error('Product deletion failed:', error);
+      toast.push('Erreur lors de la suppression du produit.', 'error');
     }
   };
 
@@ -319,9 +390,24 @@ export const AdminProducts: React.FC = () => {
   // Variants & Media
   const openManage = async (p: Product) => {
     setManageProd(p);
-    const [vars, meds] = await Promise.all([listProductVariants(p.id), listProductMedia(p.id)]);
-    setVariants(vars);
-    setMediaList(meds);
+    try {
+      const [vars, meds] = await Promise.all([listProductVariants(p.id), listProductMedia(p.id)]);
+      setVariants(vars);
+      setMediaList(meds);
+      const firstImage = meds.find((media) => media.kind === 'image');
+      if (!p.primaryImageUrl && firstImage) {
+        const { id, createdAt, updatedAt, ...productData } = p;
+        await saveProduct(id, { ...productData, primaryImageUrl: firstImage.url }, false);
+        const updatedProduct = { ...p, primaryImageUrl: firstImage.url };
+        setManageProd(updatedProduct);
+        setProducts((current) => current.map((product) => product.id === id ? updatedProduct : product));
+        await refreshCatalog();
+      }
+    } catch (error) {
+      console.error('Product media manager load failed:', error);
+      toast.push('Impossible de charger les variantes et médias de ce produit.', 'error');
+      setManageProd(null);
+    }
   };
 
   const handleAddVariant = async (e: React.FormEvent) => {
@@ -331,7 +417,7 @@ export const AdminProducts: React.FC = () => {
       sku: varForm.sku.toUpperCase(),
       formatLabel: varForm.formatLabel,
       flavorLabel: varForm.flavorLabel,
-      priceCents: Math.round(Number(varForm.priceEur.replace(',', '.')) * 100),
+      priceCents: Math.round(Number(varForm.priceHtg.replace(',', '.')) * 100),
       stockQuantity: Math.max(0, Math.round(Number(varForm.stockQuantity))),
       lowStockThreshold: Math.max(0, Math.round(Number(varForm.lowStockThreshold))),
       batchNumber: varForm.batchNumber || undefined,
@@ -348,7 +434,7 @@ export const AdminProducts: React.FC = () => {
       await saveProductVariant(manageProd.id, varId, parsed.data);
       const updated = await listProductVariants(manageProd.id);
       setVariants(updated);
-      setVarForm({ ...varForm, sku: '', flavorLabel: '', batchNumber: '', expiryDate: '' });
+      setVarForm({ sku: '', formatLabel: '', flavorLabel: '', priceHtg: '', stockQuantity: '', lowStockThreshold: '', batchNumber: '', expiryDate: '', isAvailable: true });
       await Promise.all([load(), refreshCatalog()]);
       toast.push('Variante ajoutée.', 'success');
     } catch {
@@ -360,7 +446,7 @@ export const AdminProducts: React.FC = () => {
     if (!file || !manageProd) return;
     setUploadPct(0);
     try {
-      const res = await uploadMediaWithProgress(file, setUploadPct);
+      const res = await uploadMediaWithProgress(file, manageProd.id, setUploadPct);
       await addProductMedia(manageProd.id, {
         kind: res.kind,
         url: res.url,
@@ -371,6 +457,9 @@ export const AdminProducts: React.FC = () => {
       });
       const updated = await listProductMedia(manageProd.id);
       setMediaList(updated);
+      if (res.kind === 'image' && !manageProd.primaryImageUrl) {
+        await savePrimaryImage(res.url);
+      }
       await Promise.all([load(), refreshCatalog()]);
       toast.push(`${res.kind === 'video' ? 'Vidéo' : 'Image'} téléversée avec succès.`, 'success');
     } catch (err) {
@@ -380,16 +469,44 @@ export const AdminProducts: React.FC = () => {
     }
   };
 
+  const savePrimaryImage = async (url?: string) => {
+    if (!manageProd) return;
+    const { id, createdAt, updatedAt, ...productData } = manageProd;
+    await saveProduct(id, { ...productData, primaryImageUrl: url }, false);
+    const updatedProduct = { ...manageProd, primaryImageUrl: url };
+    setManageProd(updatedProduct);
+    setProducts((current) => current.map((product) => product.id === id ? updatedProduct : product));
+    await refreshCatalog();
+  };
+
+  const handleSetPrimaryImage = async (media: ProductMedia) => {
+    if (!manageProd || media.kind !== 'image') return;
+    try {
+      await savePrimaryImage(media.url);
+      toast.push('Photo principale mise à jour.', 'success');
+    } catch (error) {
+      console.error('Primary image update failed:', error);
+      toast.push('Impossible de définir cette photo comme image principale.', 'error');
+    }
+  };
+
   const handleDeleteMedia = async (m: ProductMedia) => {
     if (!manageProd) return;
     try {
-      await deleteProductMedia(manageProd.id, m.id);
-      if (m.url.startsWith('/api/media/')) {
+      if (m.url.includes('/storage/v1/object/public/')) {
         await deleteUploadedMedia(m.url);
       }
-      setMediaList((prev) => prev.filter((x) => x.id !== m.id));
+      await deleteProductMedia(manageProd.id, m.id);
+      const remaining = mediaList.filter((item) => item.id !== m.id);
+      setMediaList(remaining);
+      if (m.kind === 'image' && manageProd.primaryImageUrl === m.url) {
+        const nextPrimary = remaining.find((item) => item.kind === 'image')?.url;
+        await savePrimaryImage(nextPrimary);
+      }
+      await load();
       toast.push('Média supprimé.', 'success');
-    } catch {
+    } catch (error) {
+      console.error('Media deletion failed:', error);
       toast.push('Erreur lors de la suppression du média.', 'error');
     }
   };
@@ -413,10 +530,44 @@ export const AdminProducts: React.FC = () => {
         <div className="text-sm text-[#A5ABB0]">Chargement du catalogue...</div>
       ) : products.length === 0 ? (
         <div className="bg-[#202429] border border-[#343A40] rounded-lg p-10 text-center text-sm text-[#A5ABB0]">
-          Aucun produit enregistré. Cliquez sur « Nouveau produit » ou initialisez le catalogue depuis le tableau de bord.
+          Aucun produit enregistré. Cliquez sur « Nouveau produit » pour créer la première fiche du catalogue.
         </div>
       ) : (
-        <div className="bg-[#202429] border border-[#343A40] rounded-lg overflow-x-auto">
+        <>
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {products.map((product) => (
+              <article key={product.id} className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4">
+                <div className="flex min-w-0 gap-3">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#101214]">
+                    <ImageWithFallback src={product.primaryImageUrl} alt={product.name} className="h-full w-full object-contain p-1" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-sm font-bold text-white">{product.name}</h2>
+                    <p className="mt-1 truncate text-xs text-[#8E989F]">{product.categoryName || product.categoryId}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <span className="text-sm font-extrabold tabular-nums text-white">{formatMoney(product.priceCents, currency, language)}</span>
+                      <span className="text-xs tabular-nums text-[#A5ABB0]">Stock : {product.totalStock}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void togglePublish(product)}
+                    aria-label={product.status === 'published' ? 'Dépublier le produit' : 'Publier le produit'}
+                    className={`h-fit shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${product.status === 'published' ? 'bg-[#4BBF83]/10 text-[#4BBF83]' : product.status === 'draft' ? 'bg-[#E5B64A]/10 text-[#E5B64A]' : 'bg-white/10 text-[#A5ABB0]'}`}
+                  >
+                    {product.status === 'published' ? 'Publié' : product.status === 'draft' ? 'Brouillon' : 'Archivé'}
+                  </button>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <Button size="sm" onClick={() => void openManage(product)}>Variantes & médias</Button>
+                  <Button size="sm" variant="secondary" onClick={() => openEdit(product)}>Modifier</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void handleDuplicate(product)}>Dupliquer</Button>
+                  <Button size="sm" variant="danger" onClick={() => void handleDelete(product)}>Supprimer</Button>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto rounded-lg border border-[#343A40] bg-[#202429] md:block">
           <table className="w-full text-sm text-left border-collapse min-w-[760px]">
             <thead>
               <tr className="border-b border-[#343A40] text-xs text-[#A5ABB0]">
@@ -495,7 +646,8 @@ export const AdminProducts: React.FC = () => {
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Create / Edit Product Modal */}
@@ -505,70 +657,94 @@ export const AdminProducts: React.FC = () => {
         title={editing ? `Modifier ${editing.name}` : 'Créer un produit'}
         maxWidthClass="max-w-3xl"
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Select label="Famille de produits" value={form.productType} onChange={(e) => setForm({ ...form, productType: e.target.value as Product['productType'] })}>
+              <option value="nutrition">Nutrition sportive</option><option value="accessory">Accessoires sportifs</option><option value="clothing">Vêtements sportifs</option><option value="footwear">Chaussures sportives</option><option value="equipment">Matériel sportif</option>
+            </Select>
             <Input
               label="Nom du produit"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value, slug: editing ? form.slug : slugify(e.target.value) })}
               required
             />
-            <Input
-              label="Slug URL"
-              value={form.slug}
-              onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })}
-              required
-            />
+            <Input label="Prix (HTG)" type="number" min="0.01" step="0.01" placeholder="Ex. 2500" value={form.priceHtg} onChange={(e) => setForm({ ...form, priceHtg: e.target.value })} required />
+            <Select label="Catégorie" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} required>
+              <option value="">Choisir une catégorie</option>
+              {selectableCategories.map((c) => <option key={c.id} value={c.id}>{c.name}{!c.isActive ? ' · inactive' : ''}</option>)}
+            </Select>
+            <Select label="Marque" value={form.brandId} onChange={(e) => setForm({ ...form, brandId: e.target.value })} required>
+              <option value="">Choisir une marque</option>
+              {selectableBrands.map((b) => <option key={b.id} value={b.id}>{b.name}{!b.isActive ? ' · inactive' : ''}</option>)}
+            </Select>
           </div>
-          <Input label="Sous-titre" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
-          <Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Select label="Catégorie" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
-            <Select label="Marque" value={form.brandId} onChange={(e) => setForm({ ...form, brandId: e.target.value })}>
-              {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </Select>
+
+          <section className="space-y-3 rounded-lg border border-[#343A40] bg-[#101214] p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-[#F5F5F5]">Photo du produit</h3>
+              <p className="mt-1 text-xs text-[#A5ABB0]">Prends une photo ou choisis une image dans ta galerie. Aucune URL à saisir.</p>
+            </div>
+            {coverImageFile ? (
+              <div className="flex items-center gap-3">
+                <img src={coverPreviewUrl || undefined} alt="Aperçu de la photo choisie" className="h-20 w-20 rounded-md object-cover" />
+                <div className="min-w-0 flex-1"><p className="truncate text-sm text-white">{coverImageFile.name}</p><p className="text-xs text-[#A5ABB0]">{(coverImageFile.size / 1024 / 1024).toFixed(2)} Mo</p></div>
+                <button type="button" onClick={() => setCoverImageFile(null)} className="text-sm text-[#E35D5B]">Retirer</button>
+              </div>
+            ) : form.primaryImageUrl ? (
+              <div className="flex items-center gap-3"><ImageWithFallback src={form.primaryImageUrl} alt={form.name || 'Photo du produit'} className="h-20 w-20 rounded-md object-cover" /><span className="text-xs text-[#A5ABB0]">Photo actuelle</span></div>
+            ) : <p className="text-xs text-[#818A91]">Aucune photo sélectionnée (facultatif).</p>}
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md bg-[#C8FF3D] px-4 text-sm font-semibold text-[#101214]">Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => { const selected=e.target.files?.[0]; if(selected) setCoverImageFile(selected); e.target.value=''; }} /></label>
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-[#343A40] px-4 text-sm font-semibold text-white">Prendre une photo<input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { const selected=e.target.files?.[0]; if(selected) setCoverImageFile(selected); e.target.value=''; }} /></label>
+            </div>
+          </section>
+
+          {(categories.filter((category) => category.isActive).length === 0 || brands.filter((brand) => brand.isActive).length === 0) && (
+            <div className="rounded-xl border border-[#E5B64A]/25 bg-[#E5B64A]/[0.06] p-3 text-xs leading-5 text-[#D9DEE1]">
+              Ajoutez au moins une catégorie et une marque avant de publier une fiche.
+              <button type="button" onClick={() => { setModalOpen(false); navigate('/admin/parametres'); }} className="ml-2 font-bold text-[#C8FF3D] underline underline-offset-2">Gérer les catégories et marques</button>
+            </div>
+          )}
+
+          <details className="rounded-lg border border-[#343A40] bg-[#101214]">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#F5F5F5]">Informations supplémentaires (facultatif)</summary>
+            <div className="space-y-4 border-t border-[#343A40] p-4">
+              <Input label="Ancien prix (HTG)" type="number" min="0" step="0.01" placeholder="Facultatif" value={form.compareAtHtg} onChange={(e) => setForm({ ...form, compareAtHtg: e.target.value })} />
+              <Input label="Sous-titre" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
+              <Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="Protéines (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.proteinGramsPerServing} onChange={(e) => setForm({ ...form, proteinGramsPerServing: e.target.value })} />
+                <Input label="Taille de portion (g)" type="number" min="1" step="0.1" placeholder="Facultatif" value={form.servingSizeGrams} onChange={(e) => setForm({ ...form, servingSizeGrams: e.target.value })} />
+                <Input label="Calories" type="number" min="0" placeholder="Facultatif" value={form.caloriesPerServing} onChange={(e) => setForm({ ...form, caloriesPerServing: e.target.value })} />
+                <Input label="Glucides (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.carbsGramsPerServing} onChange={(e) => setForm({ ...form, carbsGramsPerServing: e.target.value })} />
+                <Input label="Lipides (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.fatGramsPerServing} onChange={(e) => setForm({ ...form, fatGramsPerServing: e.target.value })} />
+                <Input label="Sucres (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.sugarGramsPerServing} onChange={(e) => setForm({ ...form, sugarGramsPerServing: e.target.value })} />
+                <Input label="BCAA (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.bcaaGramsPerServing} onChange={(e) => setForm({ ...form, bcaaGramsPerServing: e.target.value })} />
+                <Input label="Portions par pot" type="number" min="0" placeholder="Facultatif" value={form.servingsCount} onChange={(e) => setForm({ ...form, servingsCount: e.target.value })} />
+              </div>
+              <Textarea label="Ingrédients" value={form.ingredients} onChange={(e) => setForm({ ...form, ingredients: e.target.value })} />
+              <Input label="Allergènes" value={form.allergens} onChange={(e) => setForm({ ...form, allergens: e.target.value })} />
+              <Textarea label="Conseils d'utilisation" value={form.usageDirections} onChange={(e) => setForm({ ...form, usageDirections: e.target.value })} />
+              <Input label="Fabricant" value={form.manufacturerInfo} onChange={(e) => setForm({ ...form, manufacturerInfo: e.target.value })} />
+              <Input label="Slug URL" value={form.slug} onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })} />
+            </div>
+          </details>
+
+          <div className="space-y-3">
             <Select label="Statut" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ProductStatus })}>
               <option value="draft">Brouillon</option>
               <option value="published">Publié</option>
               <option value="archived">Archivé</option>
             </Select>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Input label={`Prix (${currency})`} value={form.priceEur} onChange={(e) => setForm({ ...form, priceEur: e.target.value })} required />
-            <Input label="Ancien prix" value={form.compareAtEur} onChange={(e) => setForm({ ...form, compareAtEur: e.target.value })} />
-            <Input label="Protéines (g)" type="number" step="0.1" value={form.proteinGramsPerServing} onChange={(e) => setForm({ ...form, proteinGramsPerServing: e.target.value })} required />
-            <Input label="Dose (g)" type="number" step="0.1" value={form.servingSizeGrams} onChange={(e) => setForm({ ...form, servingSizeGrams: e.target.value })} required />
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Input label="Calories" type="number" value={form.caloriesPerServing} onChange={(e) => setForm({ ...form, caloriesPerServing: e.target.value })} />
-            <Input label="Glucides (g)" type="number" step="0.1" value={form.carbsGramsPerServing} onChange={(e) => setForm({ ...form, carbsGramsPerServing: e.target.value })} />
-            <Input label="Sucres (g)" type="number" step="0.1" value={form.sugarGramsPerServing} onChange={(e) => setForm({ ...form, sugarGramsPerServing: e.target.value })} />
-            <Input label="BCAA (g)" type="number" step="0.1" value={form.bcaaGramsPerServing} onChange={(e) => setForm({ ...form, bcaaGramsPerServing: e.target.value })} />
-          </div>
-          <Textarea label="Ingrédients" value={form.ingredients} onChange={(e) => setForm({ ...form, ingredients: e.target.value })} />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label="Allergènes" value={form.allergens} onChange={(e) => setForm({ ...form, allergens: e.target.value })} />
-            <Input label="Portions / pot" type="number" value={form.servingsCount} onChange={(e) => setForm({ ...form, servingsCount: e.target.value })} />
-          </div>
-          <div className="flex flex-wrap gap-6 pt-2 text-sm">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} className="accent-[#C8FF3D]" />
-              Mis en avant
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.isBestSeller} onChange={(e) => setForm({ ...form, isBestSeller: e.target.checked })} className="accent-[#C8FF3D]" />
-              Meilleure vente
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.isNewArrival} onChange={(e) => setForm({ ...form, isNewArrival: e.target.checked })} className="accent-[#C8FF3D]" />
-              Nouveauté
-            </label>
+            <div className="flex flex-wrap gap-5 text-sm">
+              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} className="accent-[#C8FF3D]" />Mis en avant</label>
+              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.isBestSeller} onChange={(e) => setForm({ ...form, isBestSeller: e.target.checked })} className="accent-[#C8FF3D]" />Sélection du vendeur</label>
+              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.isNewArrival} onChange={(e) => setForm({ ...form, isNewArrival: e.target.checked })} className="accent-[#C8FF3D]" />Nouveauté</label>
+            </div>
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t border-[#343A40]">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>Annuler</Button>
-            <Button type="submit" loading={saving}>Enregistrer</Button>
+            <Button type="submit" loading={saving}>Enregistrer le produit</Button>
           </div>
         </form>
       </Modal>
@@ -592,6 +768,20 @@ export const AdminProducts: React.FC = () => {
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="sr-only"
+                    onChange={(e) => {
+                      void handleFileUpload(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                <label className="h-12 px-4 rounded-md border border-[#343A40] bg-[#101214] text-sm font-semibold text-[#F5F5F5] inline-flex items-center gap-2 cursor-pointer hover:border-[#C8FF3D]">
+                  <ImageUploadIcon size={18} />
+                  <span>Prendre une photo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
                     className="sr-only"
                     onChange={(e) => {
                       void handleFileUpload(e.target.files?.[0]);
@@ -630,15 +820,26 @@ export const AdminProducts: React.FC = () => {
                 {mediaList.map((m) => (
                   <div key={m.id} className="relative bg-[#101214] border border-[#343A40] rounded-md overflow-hidden aspect-square">
                     {m.kind === 'video' ? (
-                      <video src={m.url} className="w-full h-full object-cover" />
+                      <video src={m.url} controls muted playsInline preload="metadata" className="h-full w-full bg-black object-contain" />
                     ) : (
                       <ImageWithFallback src={m.url} alt={m.alt || manageProd.name} />
+                    )}
+                    {m.kind === 'image' && (
+                      <button
+                        type="button"
+                        aria-pressed={manageProd.primaryImageUrl === m.url}
+                        disabled={manageProd.primaryImageUrl === m.url}
+                        onClick={() => void handleSetPrimaryImage(m)}
+                        className="absolute bottom-2 left-2 rounded-md border border-white/15 bg-black/80 px-2.5 py-2 text-[10px] font-bold text-white disabled:border-[#C8FF3D]/50 disabled:text-[#C8FF3D]"
+                      >
+                        {manageProd.primaryImageUrl === m.url ? 'Photo principale' : 'Définir principale'}
+                      </button>
                     )}
                     <button
                       type="button"
                       aria-label="Supprimer ce média"
                       onClick={() => void handleDeleteMedia(m)}
-                      className="absolute top-2 right-2 w-8 h-8 rounded bg-black/75 text-[#E35D5B] inline-flex items-center justify-center cursor-pointer"
+                      className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-black/80 text-[#E35D5B] focus-visible:outline-2 focus-visible:outline-[#C8FF3D]"
                     >
                       <DeleteIcon size={15} />
                     </button>
@@ -681,11 +882,11 @@ export const AdminProducts: React.FC = () => {
 
               <form onSubmit={handleAddVariant} className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3">
                 <Input label="SKU" value={varForm.sku} onChange={(e) => setVarForm({ ...varForm, sku: e.target.value })} placeholder="JUMO-ISO-1K-FRA" required />
-                <Input label="Format" value={varForm.formatLabel} onChange={(e) => setVarForm({ ...varForm, formatLabel: e.target.value })} required />
-                <Input label="Saveur" value={varForm.flavorLabel} onChange={(e) => setVarForm({ ...varForm, flavorLabel: e.target.value })} required />
-                <Input label={`Prix (${currency})`} value={varForm.priceEur} onChange={(e) => setVarForm({ ...varForm, priceEur: e.target.value })} required />
-                <Input label="Stock initial" type="number" value={varForm.stockQuantity} onChange={(e) => setVarForm({ ...varForm, stockQuantity: e.target.value })} required />
-                <Input label="Seuil alerte" type="number" value={varForm.lowStockThreshold} onChange={(e) => setVarForm({ ...varForm, lowStockThreshold: e.target.value })} required />
+                <Input label={manageProd?.productType === 'clothing' ? 'Taille' : manageProd?.productType === 'footwear' ? 'Pointure' : 'Format / modèle'} value={varForm.formatLabel} onChange={(e) => setVarForm({ ...varForm, formatLabel: e.target.value })} required />
+                <Input label={manageProd?.productType === 'clothing' || manageProd?.productType === 'footwear' ? 'Couleur' : 'Saveur / caractéristique'} value={varForm.flavorLabel} onChange={(e) => setVarForm({ ...varForm, flavorLabel: e.target.value })} required />
+                <Input label="Prix de la variante (HTG)" type="number" min="0.01" step="0.01" placeholder="Ex. 2500" value={varForm.priceHtg} onChange={(e) => setVarForm({ ...varForm, priceHtg: e.target.value })} required />
+                <Input label="Stock initial" type="number" min="0" step="1" placeholder="0" value={varForm.stockQuantity} onChange={(e) => setVarForm({ ...varForm, stockQuantity: e.target.value })} required />
+                <Input label="Seuil alerte" type="number" min="0" step="1" placeholder="0" value={varForm.lowStockThreshold} onChange={(e) => setVarForm({ ...varForm, lowStockThreshold: e.target.value })} required />
                 <Input label="Numéro de lot" value={varForm.batchNumber} onChange={(e) => setVarForm({ ...varForm, batchNumber: e.target.value })} />
                 <Input label="Expiration" type="date" value={varForm.expiryDate} onChange={(e) => setVarForm({ ...varForm, expiryDate: e.target.value })} />
                 <div className="flex items-end">

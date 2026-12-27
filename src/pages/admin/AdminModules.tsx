@@ -1,445 +1,395 @@
 import React, { useEffect, useState } from 'react';
-import { DeleteIcon, StarIcon } from '../../icons/JumoIcons.tsx';
 import { useAuth } from '../../hooks/useAuth.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
-import { formatDate, formatMoney } from '../../lib/format.ts';
-import { couponSchema } from '../../lib/validation.ts';
+import { formatDate, slugify } from '../../lib/format.ts';
 import {
-  deleteCoupon,
-  deleteReview,
-  initializeJumoCatalog,
-  listAllOrders,
-  listAllReviews,
-  listAllUsers,
   listAuditLogs,
-  listContactMessages,
-  listCoupons,
-  listShippingMethods,
-  moderateReview,
-  saveCoupon,
-  saveShippingMethod,
+  listBrands,
+  listCategories,
+  saveBrand,
+  saveCategory,
   saveStoreSettings,
-} from '../../services/firestoreService.ts';
-import { Button, Input, Select, useToast } from '../../components/ui/Primitives.tsx';
-import type {
-  AuditLog,
-  ContactMessage,
-  Coupon,
-  Currency,
-  Language,
-  Order,
-  PaymentProviderStatus,
-  Review,
-  ShippingMethod,
-  UserProfile,
-} from '../../types/index.ts';
+  writeAuditLog,
+} from '../../services/supabaseService.ts';
+import { Button, Input, Textarea, useToast } from '../../components/ui/Primitives.tsx';
+import type { AuditLog, Brand, Category, Language } from '../../types/index.ts';
 
-// ---------- Customers ----------
-export const AdminCustomers: React.FC = () => {
-  const { currency, language } = useStore();
-  const [users, setUsers] = useState<UserProfile[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [search, setSearch] = useState('');
-
-  useSeo({ title: 'Clients Admin — JUMO', description: 'Liste des comptes clients.' });
-
-  useEffect(() => {
-    void Promise.all([listAllUsers(150), listAllOrders(200)])
-      .then(([u, o]) => {
-        setUsers(u);
-        setOrders(o);
-      })
-      .catch(console.error);
-  }, []);
-
-  const filtered = users.filter((u) => u.displayName.toLowerCase().includes(search.toLowerCase()));
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#F5F5F5]">Clients</h1>
-          <p className="text-sm text-[#A5ABB0] mt-1">
-            Données personnelles cloisonnées conformément à la politique de confidentialité.
-          </p>
-        </div>
-        <div className="w-full sm:w-64">
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un client..." />
-        </div>
-      </div>
-
-      <div className="bg-[#202429] border border-[#343A40] rounded-lg overflow-x-auto">
-        <table className="w-full text-sm text-left border-collapse min-w-[600px]">
-          <thead>
-            <tr className="border-b border-[#343A40] text-xs text-[#A5ABB0]">
-              <th className="py-3 px-4 font-medium">Nom</th>
-              <th className="py-3 px-3 font-medium">Rôle</th>
-              <th className="py-3 px-3 font-medium">Statut</th>
-              <th className="py-3 px-3 font-medium text-right">Commandes</th>
-              <th className="py-3 px-4 font-medium text-right">Volume</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((u) => {
-              const uOrders = orders.filter((o) => o.userId === u.uid);
-              const vol = uOrders.reduce((s, o) => s + o.totalCents, 0);
-              return (
-                <tr key={u.uid} className="border-b border-[#343A40]/60 last:border-b-0">
-                  <td className="py-3 px-4 font-medium text-[#F5F5F5]">{u.displayName}</td>
-                  <td className="py-3 px-3 text-xs text-[#A5ABB0]">{u.role}</td>
-                  <td className="py-3 px-3 text-xs text-[#38B879]">{u.accountStatus}</td>
-                  <td className="py-3 px-3 text-right tabular-nums">{uOrders.length}</td>
-                  <td className="py-3 px-4 text-right font-semibold tabular-nums">
-                    {formatMoney(vol, currency, language)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-};
-
-// ---------- Promotions & Reviews ----------
-export const AdminPromotions: React.FC = () => {
-  const { currency, language } = useStore();
-  const toast = useToast();
-
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [messages, setMessages] = useState<ContactMessage[]>([]);
-  const [form, setForm] = useState({
-    code: '',
-    discountType: 'percent' as 'percent' | 'fixed_cents',
-    value: '10',
-    minSubtotalEur: '0',
-    maxUses: '100',
-    isActive: true,
-    expiresAt: '',
-  });
-
-  useSeo({ title: 'Promotions & Avis Admin — JUMO', description: 'Codes de réduction, avis et messages.' });
-
-  const load = async () => {
-    const [c, r, m] = await Promise.all([listCoupons(), listAllReviews(100), listContactMessages(50)]);
-    setCoupons(c);
-    setReviews(r);
-    setMessages(m);
-  };
-
-  useEffect(() => {
-    void load().catch(console.error);
-  }, []);
-
-  const handleCreateCoupon = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = {
-      code: form.code.toUpperCase(),
-      discountType: form.discountType,
-      value: form.discountType === 'percent' ? Math.round(Number(form.value)) : Math.round(Number(form.value) * 100),
-      minSubtotalCents: Math.round(Number(form.minSubtotalEur) * 100),
-      maxUses: Math.round(Number(form.maxUses)),
-      isActive: form.isActive,
-      expiresAt: form.expiresAt || undefined,
-    };
-    const parsed = couponSchema.safeParse(raw);
-    if (!parsed.success) {
-      toast.push(parsed.error.issues[0]?.message || 'Code invalide.', 'error');
-      return;
-    }
-    try {
-      await saveCoupon({ ...parsed.data, usedCount: 0 }, true);
-      setForm({ ...form, code: '', expiresAt: '' });
-      await load();
-      toast.push('Code promo créé.', 'success');
-    } catch {
-      toast.push('Erreur lors de la création.', 'error');
-    }
-  };
-
-  return (
-    <div className="space-y-10">
-      <section className="space-y-4">
-        <h1 className="text-2xl font-bold text-[#F5F5F5]">Promotions & codes de réduction</h1>
-        <form onSubmit={handleCreateCoupon} className="bg-[#202429] border border-[#343A40] rounded-lg p-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
-          <Input label="Code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="JUMO10" required />
-          <Select label="Type" value={form.discountType} onChange={(e) => setForm({ ...form, discountType: e.target.value as 'percent' | 'fixed_cents' })}>
-            <option value="percent">Pourcentage (%)</option>
-            <option value="fixed_cents">Montant fixe ({currency})</option>
-          </Select>
-          <Input label="Valeur" type="number" min="1" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} required />
-          <Input label="Minimum" type="number" min="0" value={form.minSubtotalEur} onChange={(e) => setForm({ ...form, minSubtotalEur: e.target.value })} />
-          <Input label="Limite usages" type="number" min="0" value={form.maxUses} onChange={(e) => setForm({ ...form, maxUses: e.target.value })} />
-          <Button type="submit">Créer le code</Button>
-        </form>
-
-        <div className="space-y-2">
-          {coupons.map((c) => (
-            <div key={c.code} className="bg-[#202429] border border-[#343A40] rounded-md px-4 py-3 flex items-center justify-between gap-4 text-sm">
-              <div>
-                <span className="font-bold text-[#C8FF3D]">{c.code}</span>
-                <span className="text-[#A5ABB0] ml-3 tabular-nums">
-                  {c.discountType === 'percent' ? `-${c.value}%` : `-${formatMoney(c.value, currency, language)}`} · {c.usedCount}/{c.maxUses} utilisés
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-label="Supprimer le code"
-                onClick={async () => {
-                  await deleteCoupon(c.code);
-                  setCoupons((prev) => prev.filter((x) => x.code !== c.code));
-                }}
-                className="text-[#A5ABB0] hover:text-[#E35D5B] cursor-pointer"
-              >
-                <DeleteIcon size={16} />
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold text-[#F5F5F5]">Modération des avis ({reviews.length})</h2>
-        {reviews.length === 0 ? (
-          <p className="text-sm text-[#A5ABB0]">Aucun avis reçu pour le moment.</p>
-        ) : (
-          <div className="space-y-3">
-            {reviews.map((r) => (
-              <div key={r.id} className="bg-[#202429] border border-[#343A40] rounded-lg p-5 flex flex-col sm:flex-row justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex text-[#C8FF3D]">
-                      {[1, 2, 3, 4, 5].map((n) => <StarIcon key={n} size={13} active={n <= r.rating} />)}
-                    </span>
-                    <span className="text-sm font-semibold text-[#F5F5F5]">{r.title}</span>
-                    <span className={`text-xs ${r.approved ? 'text-[#38B879]' : 'text-[#E5B85B]'}`}>
-                      {r.approved ? 'Approuvé' : 'En attente'}
-                    </span>
-                  </div>
-                  <p className="text-sm text-[#A5ABB0]">{r.comment}</p>
-                  <div className="text-xs text-[#A5ABB0]">{r.authorName} · {formatDate(r.createdAt, language)}</div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={async () => {
-                      await moderateReview(r.id, r.productId, !r.approved);
-                      await load();
-                    }}
-                  >
-                    {r.approved ? 'Masquer' : 'Approuver'}
-                  </Button>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={async () => {
-                      await deleteReview(r.id);
-                      await load();
-                    }}
-                  >
-                    Supprimer
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold text-[#F5F5F5]">Messages de contact ({messages.length})</h2>
-        {messages.length === 0 ? (
-          <p className="text-sm text-[#A5ABB0]">Aucun message reçu.</p>
-        ) : (
-          <div className="space-y-3">
-            {messages.map((m) => (
-              <div key={m.id} className="bg-[#202429] border border-[#343A40] rounded-lg p-5 space-y-1.5 text-sm">
-                <div className="flex justify-between gap-4">
-                  <span className="font-semibold text-[#F5F5F5]">{m.subject}</span>
-                  <span className="text-xs text-[#A5ABB0]">{formatDate(m.createdAt, language, true)}</span>
-                </div>
-                <div className="text-xs text-[#C8FF3D]">{m.name} · {m.email}</div>
-                <p className="text-[#A5ABB0]">{m.message}</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
-  );
-};
-
-// ---------- Settings, Shipping, Payments, Audit Logs ----------
 export const AdminSettings: React.FC = () => {
-  const { firebaseUser } = useAuth();
+  const { supabaseUser } = useAuth();
   const { settings, language, refreshSettings, refreshCatalog } = useStore();
   const toast = useToast();
 
   const [form, setForm] = useState({
     storeName: settings.storeName || 'JUMO',
-    tagline: settings.tagline || 'Fuel Your Potential.',
+    tagline: settings.tagline || '',
     announcementText: settings.announcementText || '',
-    announcementEnabled: settings.announcementEnabled ?? true,
-    currency: (settings.currency || 'EUR') as Currency,
+    announcementEnabled: settings.announcementEnabled ?? false,
     defaultLanguage: (settings.defaultLanguage || 'fr') as Language,
     supportEmail: settings.supportEmail || '',
-    taxRatePercent: String(settings.taxRatePercent ?? 20),
+    whatsappPhone: settings.whatsappPhone || '50955362378',
   });
-  const [shipping, setShipping] = useState<ShippingMethod[]>([]);
-  const [providers, setProviders] = useState<PaymentProviderStatus[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [seeding, setSeeding] = useState(false);
+  const [loadingData, setLoadingData] = useState(true);
+  const [categoryEditingId, setCategoryEditingId] = useState<string | null>(null);
+  const [brandEditingId, setBrandEditingId] = useState<string | null>(null);
+  const [categoryForm, setCategoryForm] = useState({ name: '', slug: '', description: '', sortOrder: '0', isActive: true });
+  const [brandForm, setBrandForm] = useState({ name: '', slug: '', description: '', isActive: true });
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [savingCategory, setSavingCategory] = useState(false);
+  const [savingBrand, setSavingBrand] = useState(false);
 
-  useSeo({ title: 'Paramètres Admin — JUMO', description: 'Configuration de la boutique, livraisons, paiements et logs.' });
-
-  const load = async () => {
-    const [ships, audit] = await Promise.all([listShippingMethods(true), listAuditLogs(40)]);
-    setShipping(ships);
-    setLogs(audit);
-    fetch('/api/payments/providers')
-      .then((r) => r.json())
-      .then((d) => Array.isArray(d.providers) && setProviders(d.providers))
-      .catch(() => {});
-  };
+  useSeo({
+    title: 'Paramètres — Administration JUMO',
+    description: 'Configuration du catalogue, des catégories et des marques JUMO.',
+  });
 
   useEffect(() => {
-    void load().catch(console.error);
-  }, []);
+    setForm({
+      storeName: settings.storeName || 'JUMO',
+      tagline: settings.tagline || '',
+      announcementText: settings.announcementText || '',
+      announcementEnabled: settings.announcementEnabled ?? false,
+      defaultLanguage: (settings.defaultLanguage || 'fr') as Language,
+      supportEmail: settings.supportEmail || '',
+      whatsappPhone: settings.whatsappPhone || '50955362378',
+    });
+  }, [settings]);
 
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
+  const load = async () => {
+    setLoadingData(true);
     try {
-      await saveStoreSettings({
-        storeName: form.storeName,
-        tagline: form.tagline,
-        announcementText: form.announcementText,
-        announcementEnabled: form.announcementEnabled,
-        currency: form.currency,
-        defaultLanguage: form.defaultLanguage,
-        supportEmail: form.supportEmail,
-        taxRatePercent: Number(form.taxRatePercent) || 0,
-        catalogSeeded: settings.catalogSeeded,
-      });
-      await refreshSettings();
-      toast.push('Paramètres enregistrés.', 'success');
-    } catch {
-      toast.push('Erreur de sauvegarde.', 'error');
+      const [categoryRows, brandRows] = await Promise.all([
+        listCategories(true),
+        listBrands(true),
+      ]);
+      setCategories(categoryRows);
+      setBrands(brandRows);
+      try {
+        setLogs(await listAuditLogs(40));
+      } catch (auditError) {
+        console.error('Audit log read failed:', auditError);
+        setLogs([]);
+      }
     } finally {
-      setSaving(false);
+      setLoadingData(false);
     }
   };
 
-  const handleSeed = async () => {
-    if (!firebaseUser) return;
-    setSeeding(true);
+  useEffect(() => {
+    void load().catch((error) => {
+      console.error('Admin settings load failed:', error);
+      toast.push('Impossible de charger les paramètres.', 'error');
+    });
+  }, []);
+
+  const logAction = async (action: string, targetType: string, targetId: string, details: string) => {
+    if (!supabaseUser) return;
     try {
-      await initializeJumoCatalog(firebaseUser.uid, firebaseUser.email || undefined);
-      await Promise.all([refreshCatalog(), refreshSettings(), load()]);
-      toast.push('Catalogue de départ JUMO créé avec succès.', 'success');
-    } catch (err) {
-      console.error(err);
-      toast.push('Échec de l’initialisation.', 'error');
+      await writeAuditLog({
+        actorUid: supabaseUser.id,
+        actorEmail: supabaseUser.email || undefined,
+        action,
+        targetType,
+        targetId,
+        details,
+      });
+    } catch (error) {
+      console.error('Audit log write failed:', error);
+    }
+  };
+
+  const handleSaveSettings = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const whatsappPhone = form.whatsappPhone.replace(/\D/g, '');
+    if (whatsappPhone.length < 8 || whatsappPhone.length > 15) {
+      toast.push('Saisissez un numéro WhatsApp international valide.', 'error');
+      return;
+    }
+    setSavingSettings(true);
+    try {
+      await saveStoreSettings({
+        storeName: form.storeName.trim(),
+        tagline: form.tagline.trim(),
+        announcementText: form.announcementText.trim(),
+        announcementEnabled: form.announcementEnabled,
+        currency: 'HTG',
+        defaultLanguage: form.defaultLanguage,
+        supportEmail: form.supportEmail.trim(),
+        whatsappPhone,
+        taxRatePercent: settings.taxRatePercent ?? 0,
+        catalogSeeded: settings.catalogSeeded ?? false,
+      });
+      await refreshSettings();
+      toast.push('Paramètres enregistrés.', 'success');
+    } catch (error) {
+      console.error('Settings save failed:', error);
+      toast.push('Erreur lors de la sauvegarde des paramètres.', 'error');
     } finally {
-      setSeeding(false);
+      setSavingSettings(false);
+    }
+  };
+
+  const resetCategoryForm = () => {
+    setCategoryEditingId(null);
+    setCategoryForm({ name: '', slug: '', description: '', sortOrder: '0', isActive: true });
+  };
+
+  const handleSaveCategory = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const slug = slugify(categoryForm.slug || categoryForm.name);
+    if (!categoryForm.name.trim() || !slug) {
+      toast.push('Le nom et le slug de la catégorie sont requis.', 'error');
+      return;
+    }
+    if (categories.some((category) => category.id !== categoryEditingId && (category.id === slug || category.slug === slug))) {
+      toast.push('Cette catégorie existe déjà.', 'error');
+      return;
+    }
+    setSavingCategory(true);
+    try {
+      await saveCategory(
+        categoryEditingId || slug,
+        {
+          name: categoryForm.name.trim(),
+          slug,
+          description: categoryForm.description.trim(),
+          sortOrder: Math.max(0, Math.round(Number(categoryForm.sortOrder) || 0)),
+          isActive: categoryForm.isActive,
+        },
+        !categoryEditingId,
+      );
+      await logAction(categoryEditingId ? 'category_updated' : 'category_created', 'category', categoryEditingId || slug, categoryForm.name.trim());
+      await Promise.all([load(), refreshCatalog()]);
+      resetCategoryForm();
+      toast.push(categoryEditingId ? 'Catégorie mise à jour.' : 'Catégorie créée.', 'success');
+    } catch (error) {
+      console.error('Category save failed:', error);
+      toast.push('Impossible d’enregistrer cette catégorie.', 'error');
+    } finally {
+      setSavingCategory(false);
+    }
+  };
+
+  const editCategory = (category: Category) => {
+    setCategoryEditingId(category.id);
+    setCategoryForm({
+      name: category.name,
+      slug: category.slug,
+      description: category.description || '',
+      sortOrder: String(category.sortOrder),
+      isActive: category.isActive,
+    });
+  };
+
+  const toggleCategory = async (category: Category) => {
+    try {
+      await saveCategory(category.id, {
+        name: category.name,
+        slug: category.slug,
+        description: category.description,
+        sortOrder: category.sortOrder,
+        isActive: !category.isActive,
+      }, false);
+      await logAction('category_status_changed', 'category', category.id, category.name);
+      await Promise.all([load(), refreshCatalog()]);
+      toast.push(category.isActive ? 'Catégorie désactivée.' : 'Catégorie activée.', 'success');
+    } catch (error) {
+      console.error('Category status update failed:', error);
+      toast.push('Impossible de modifier cette catégorie.', 'error');
+    }
+  };
+
+  const resetBrandForm = () => {
+    setBrandEditingId(null);
+    setBrandForm({ name: '', slug: '', description: '', isActive: true });
+  };
+
+  const handleSaveBrand = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const slug = slugify(brandForm.slug || brandForm.name);
+    if (!brandForm.name.trim() || !slug) {
+      toast.push('Le nom et le slug de la marque sont requis.', 'error');
+      return;
+    }
+    if (brands.some((brand) => brand.id !== brandEditingId && (brand.id === slug || brand.slug === slug))) {
+      toast.push('Cette marque existe déjà.', 'error');
+      return;
+    }
+    setSavingBrand(true);
+    try {
+      await saveBrand(brandEditingId || slug, {
+        name: brandForm.name.trim(),
+        slug,
+        description: brandForm.description.trim(),
+        isActive: brandForm.isActive,
+      }, !brandEditingId);
+      await logAction(brandEditingId ? 'brand_updated' : 'brand_created', 'brand', brandEditingId || slug, brandForm.name.trim());
+      await Promise.all([load(), refreshCatalog()]);
+      resetBrandForm();
+      toast.push(brandEditingId ? 'Marque mise à jour.' : 'Marque créée.', 'success');
+    } catch (error) {
+      console.error('Brand save failed:', error);
+      toast.push('Impossible d’enregistrer cette marque.', 'error');
+    } finally {
+      setSavingBrand(false);
+    }
+  };
+
+  const editBrand = (brand: Brand) => {
+    setBrandEditingId(brand.id);
+    setBrandForm({
+      name: brand.name,
+      slug: brand.slug,
+      description: brand.description || '',
+      isActive: brand.isActive,
+    });
+  };
+
+  const toggleBrand = async (brand: Brand) => {
+    try {
+      await saveBrand(brand.id, {
+        name: brand.name,
+        slug: brand.slug,
+        description: brand.description,
+        isActive: !brand.isActive,
+      }, false);
+      await logAction('brand_status_changed', 'brand', brand.id, brand.name);
+      await Promise.all([load(), refreshCatalog()]);
+      toast.push(brand.isActive ? 'Marque désactivée.' : 'Marque activée.', 'success');
+    } catch (error) {
+      console.error('Brand status update failed:', error);
+      toast.push('Impossible de modifier cette marque.', 'error');
     }
   };
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#F5F5F5]">Paramètres de la boutique</h1>
-          <p className="text-sm text-[#A5ABB0] mt-1">Devise, langue, annonce, livraisons et état des paiements serveur.</p>
-        </div>
-        <Button variant="secondary" loading={seeding} onClick={handleSeed}>
-          Initialiser le catalogue JUMO
-        </Button>
-      </div>
+    <div className="space-y-8">
+      <header>
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#C8FF3D]">Configuration</p>
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Paramètres du catalogue</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#A5ABB0]">
+          JUMO présente les produits et leurs prix. Les visiteurs contactent le vendeur directement ; aucun panier ni paiement en ligne n’est activé.
+        </p>
+      </header>
 
-      <form onSubmit={handleSaveSettings} className="bg-[#202429] border border-[#343A40] rounded-lg p-6 space-y-4 max-w-3xl">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input label="Nom de marque" value={form.storeName} onChange={(e) => setForm({ ...form, storeName: e.target.value })} required />
-          <Input label="Signature" value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} />
+      <form onSubmit={handleSaveSettings} className="space-y-5 rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-7">
+        <div>
+          <h2 className="text-base font-bold text-white">Identité et présentation</h2>
+          <p className="mt-1 text-xs text-[#7F8991]">Informations visibles dans l’en-tête et le pied de page.</p>
         </div>
-        <Input label="Bannière d’annonce" value={form.announcementText} onChange={(e) => setForm({ ...form, announcementText: e.target.value })} />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Select label="Devise" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value as Currency })}>
-            <option value="EUR">EUR (€)</option>
-            <option value="USD">USD ($)</option>
-            <option value="CAD">CAD ($)</option>
-            <option value="HTG">HTG (G)</option>
-          </Select>
-          <Select label="Langue par défaut" value={form.defaultLanguage} onChange={(e) => setForm({ ...form, defaultLanguage: e.target.value as Language })}>
-            <option value="fr">Français</option>
-            <option value="en">English</option>
-          </Select>
-          <Input label="TVA (%)" type="number" step="0.1" value={form.taxRatePercent} onChange={(e) => setForm({ ...form, taxRatePercent: e.target.value })} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input label="Nom de marque" value={form.storeName} onChange={(event) => setForm({ ...form, storeName: event.target.value })} required />
+          <Input label="Signature" value={form.tagline} onChange={(event) => setForm({ ...form, tagline: event.target.value })} />
         </div>
-        <Input label="E-mail de support" type="email" value={form.supportEmail} onChange={(e) => setForm({ ...form, supportEmail: e.target.value })} />
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <input type="checkbox" checked={form.announcementEnabled} onChange={(e) => setForm({ ...form, announcementEnabled: e.target.checked })} className="accent-[#C8FF3D]" />
-          Afficher la bannière d’annonce
-        </label>
-        <Button type="submit" loading={saving}>Enregistrer les paramètres</Button>
+        <Input label="E-mail de contact" type="email" value={form.supportEmail} onChange={(event) => setForm({ ...form, supportEmail: event.target.value })} />
+        <Input label="WhatsApp du vendeur (format international)" type="tel" inputMode="tel" placeholder="50955362378" value={form.whatsappPhone} onChange={(event) => setForm({ ...form, whatsappPhone: event.target.value })} required hint="Indicatif pays + numéro, sans obligation d’ajouter le signe +." />
+        <Input label="Texte de l’annonce" value={form.announcementText} onChange={(event) => setForm({ ...form, announcementText: event.target.value })} />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <label className="flex min-h-11 items-center gap-3 text-sm text-[#D9DEE1]">
+            <input type="checkbox" checked={form.announcementEnabled} onChange={(event) => setForm({ ...form, announcementEnabled: event.target.checked })} className="h-4 w-4 accent-[#C8FF3D]" />
+            Afficher l’annonce sur le site public
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs text-[#8E989F]">Devise : <strong className="text-[#C8FF3D]">HTG — Gourde haïtienne</strong></span>
+            <select value={form.defaultLanguage} onChange={(event) => setForm({ ...form, defaultLanguage: event.target.value as Language })} aria-label="Langue par défaut" className="h-11 rounded-lg border border-[#343A40] bg-[#101214] px-3 text-sm text-white">
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
+        <div className="border-t border-white/10 pt-5">
+          <Button type="submit" loading={savingSettings}>Enregistrer les paramètres</Button>
+        </div>
       </form>
 
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold text-[#F5F5F5]">Méthodes de livraison</h2>
-        <div className="space-y-3">
-          {shipping.map((m) => (
-            <div key={m.id} className="bg-[#202429] border border-[#343A40] rounded-lg p-4 flex flex-wrap items-center justify-between gap-4 text-sm">
-              <div>
-                <div className="font-semibold text-[#F5F5F5]">{m.name}</div>
-                <div className="text-xs text-[#A5ABB0]">{m.delayLabel} · {formatMoney(m.priceCents, form.currency, language)}</div>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={async () => {
-                  await saveShippingMethod(m.id, { ...m, isActive: !m.isActive });
-                  await load();
-                }}
-              >
-                {m.isActive ? 'Désactiver' : 'Activer'}
-              </Button>
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div className="space-y-4 rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6">
+          <div>
+            <h2 className="text-base font-bold text-white">{categoryEditingId ? 'Modifier une catégorie' : 'Ajouter une catégorie'}</h2>
+            <p className="mt-1 text-xs text-[#7F8991]">Les catégories inactives restent liées aux anciennes fiches, mais ne sont plus proposées aux nouveaux produits.</p>
+          </div>
+          <form onSubmit={handleSaveCategory} className="space-y-3">
+            <Input label="Nom de la catégorie" value={categoryForm.name} onChange={(event) => setCategoryForm({ ...categoryForm, name: event.target.value, slug: categoryEditingId ? categoryForm.slug : slugify(event.target.value) })} required />
+            <Input label="Slug" value={categoryForm.slug} onChange={(event) => setCategoryForm({ ...categoryForm, slug: slugify(event.target.value) })} required />
+            <Textarea label="Description (facultative)" value={categoryForm.description} onChange={(event) => setCategoryForm({ ...categoryForm, description: event.target.value })} />
+            <Input label="Ordre d’affichage" type="number" min="0" step="1" value={categoryForm.sortOrder} onChange={(event) => setCategoryForm({ ...categoryForm, sortOrder: event.target.value })} />
+            <label className="flex min-h-10 items-center gap-2 text-sm text-[#D9DEE1]"><input type="checkbox" checked={categoryForm.isActive} onChange={(event) => setCategoryForm({ ...categoryForm, isActive: event.target.checked })} className="h-4 w-4 accent-[#C8FF3D]" />Catégorie active</label>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" loading={savingCategory}>{categoryEditingId ? 'Enregistrer' : 'Créer la catégorie'}</Button>
+              {categoryEditingId && <Button type="button" variant="secondary" onClick={resetCategoryForm}>Annuler</Button>}
             </div>
-          ))}
+          </form>
+          <div className="divide-y divide-white/[0.06] border-t border-white/10">
+            {categories.map((category) => (
+              <div key={category.id} className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-white">{category.name}</p>
+                  <p className="truncate text-xs text-[#7F8991]">{category.slug} · {category.isActive ? 'Active' : 'Inactive'}</p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => editCategory(category)}>Modifier</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void toggleCategory(category)}>{category.isActive ? 'Désactiver' : 'Activer'}</Button>
+                </div>
+              </div>
+            ))}
+            {loadingData ? <p className="py-4 text-sm text-[#8E989F]">Chargement des catégories…</p> : categories.length === 0 && <p className="py-4 text-sm text-[#8E989F]">Aucune catégorie créée.</p>}
+          </div>
+        </div>
+
+        <div className="space-y-4 rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6">
+          <div>
+            <h2 className="text-base font-bold text-white">{brandEditingId ? 'Modifier une marque' : 'Ajouter une marque'}</h2>
+            <p className="mt-1 text-xs text-[#7F8991]">Les marques inactives restent conservées sur les fiches existantes.</p>
+          </div>
+          <form onSubmit={handleSaveBrand} className="space-y-3">
+            <Input label="Nom de la marque" value={brandForm.name} onChange={(event) => setBrandForm({ ...brandForm, name: event.target.value, slug: brandEditingId ? brandForm.slug : slugify(event.target.value) })} required />
+            <Input label="Slug" value={brandForm.slug} onChange={(event) => setBrandForm({ ...brandForm, slug: slugify(event.target.value) })} required />
+            <Textarea label="Description (facultative)" value={brandForm.description} onChange={(event) => setBrandForm({ ...brandForm, description: event.target.value })} />
+            <label className="flex min-h-10 items-center gap-2 text-sm text-[#D9DEE1]"><input type="checkbox" checked={brandForm.isActive} onChange={(event) => setBrandForm({ ...brandForm, isActive: event.target.checked })} className="h-4 w-4 accent-[#C8FF3D]" />Marque active</label>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" loading={savingBrand}>{brandEditingId ? 'Enregistrer' : 'Créer la marque'}</Button>
+              {brandEditingId && <Button type="button" variant="secondary" onClick={resetBrandForm}>Annuler</Button>}
+            </div>
+          </form>
+          <div className="divide-y divide-white/[0.06] border-t border-white/10">
+            {brands.map((brand) => (
+              <div key={brand.id} className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-white">{brand.name}</p>
+                  <p className="truncate text-xs text-[#7F8991]">{brand.slug} · {brand.isActive ? 'Active' : 'Inactive'}</p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => editBrand(brand)}>Modifier</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void toggleBrand(brand)}>{brand.isActive ? 'Désactiver' : 'Activer'}</Button>
+                </div>
+              </div>
+            ))}
+            {loadingData ? <p className="py-4 text-sm text-[#8E989F]">Chargement des marques…</p> : brands.length === 0 && <p className="py-4 text-sm text-[#8E989F]">Aucune marque créée.</p>}
+          </div>
         </div>
       </section>
 
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold text-[#F5F5F5]">Prestataires de paiement (vérification serveur)</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {providers.map((p) => (
-            <div key={p.id} className="bg-[#202429] border border-[#343A40] rounded-lg p-4 space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#F5F5F5]">{p.label}</span>
-                <span className={`text-xs font-medium ${p.configured ? 'text-[#38B879]' : 'text-[#A5ABB0]'}`}>
-                  {p.configured ? 'Actif' : 'Non configuré'}
-                </span>
-              </div>
-              <p className="text-xs text-[#A5ABB0]">{p.description}</p>
-            </div>
-          ))}
+      <section className="rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6">
+        <div className="mb-4">
+          <h2 className="text-base font-bold text-white">Journal d’activité</h2>
+          <p className="mt-1 text-xs text-[#7F8991]">Actions d’administration enregistrées dans Supabase.</p>
         </div>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold text-[#F5F5F5]">Journal d’activité</h2>
-        {logs.length === 0 ? (
-          <p className="text-sm text-[#A5ABB0]">Aucune action enregistrée.</p>
+        {loadingData ? (
+          <p className="text-sm text-[#8E989F]">Chargement du journal…</p>
+        ) : logs.length === 0 ? (
+          <p className="text-sm text-[#8E989F]">Aucune action enregistrée.</p>
         ) : (
-          <div className="bg-[#202429] border border-[#343A40] rounded-lg p-4 space-y-2 text-xs">
-            {logs.map((l) => (
-              <div key={l.id} className="flex justify-between gap-4 pb-2 border-b border-[#343A40]/50 last:border-b-0">
-                <span><strong className="text-[#F5F5F5]">{l.action}</strong> — {l.details || l.targetId}</span>
-                <span className="text-[#A5ABB0] whitespace-nowrap">{formatDate(l.createdAt, language, true)}</span>
+          <div className="divide-y divide-white/[0.06]">
+            {logs.map((log) => (
+              <div key={log.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-semibold text-white">{log.action.replaceAll('_', ' ')}</p>
+                  <p className="truncate text-xs text-[#8E989F]">{log.details || log.targetId || 'Action administrative'}</p>
+                </div>
+                <span className="shrink-0 text-xs tabular-nums text-[#7F8991]">{formatDate(log.createdAt, language, true)}</span>
               </div>
             ))}
           </div>

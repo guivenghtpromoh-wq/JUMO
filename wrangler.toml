@@ -1,0 +1,7 @@
+name = "jumo-api"
+main = "src/worker/index.ts"
+compatibility_date = "2026-12-26"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+SUPABASE_URL = "https://slvwmgsoyrzdijcvwvhw.supabase.co"

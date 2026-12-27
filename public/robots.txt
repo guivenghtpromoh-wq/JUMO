@@ -5,4 +5,4 @@ Disallow: /compte
 Disallow: /checkout
 Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://jumo-vitrine.pages.dev/sitemap.xml

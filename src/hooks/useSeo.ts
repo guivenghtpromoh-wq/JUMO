@@ -4,9 +4,10 @@ interface SeoOptions {
   title: string;
   description: string;
   jsonLd?: Record<string, unknown> | null;
+  canonicalUrl?: string;
 }
 
-export function useSeo({ title, description, jsonLd }: SeoOptions) {
+export function useSeo({ title, description, jsonLd, canonicalUrl }: SeoOptions) {
   useEffect(() => {
     document.title = title;
     const setMeta = (selector: string, attr: string, value: string) => {
@@ -26,8 +27,19 @@ export function useSeo({ title, description, jsonLd }: SeoOptions) {
     setMeta('meta[name="description"]', 'content', description);
     setMeta('meta[property="og:title"]', 'content', title);
     setMeta('meta[property="og:description"]', 'content', description);
+    if (canonicalUrl) setMeta('meta[property="og:url"]', 'content', canonicalUrl);
     setMeta('meta[name="twitter:title"]', 'content', title);
     setMeta('meta[name="twitter:description"]', 'content', description);
+
+    if (canonicalUrl) {
+      let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.rel = 'canonical';
+        document.head.appendChild(canonical);
+      }
+      canonical.href = canonicalUrl;
+    }
 
     const scriptId = 'jumo-dynamic-jsonld';
     let script = document.getElementById(scriptId);
@@ -42,5 +54,5 @@ export function useSeo({ title, description, jsonLd }: SeoOptions) {
     } else if (script) {
       script.remove();
     }
-  }, [title, description, jsonLd]);
+  }, [title, description, jsonLd, canonicalUrl]);
 }

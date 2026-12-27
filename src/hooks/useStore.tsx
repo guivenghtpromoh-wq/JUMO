@@ -4,9 +4,8 @@ import {
   listBrands,
   listCategories,
   listProducts,
-  listShippingMethods,
-} from '../services/firestoreService.ts';
-import type { Brand, Category, Currency, Language, Product, ShippingMethod, StoreSettings } from '../types/index.ts';
+} from '../services/supabaseService.ts';
+import type { Brand, Category, Currency, Language, Product, StoreSettings } from '../types/index.ts';
 
 interface StoreContextValue {
   settings: StoreSettings;
@@ -16,7 +15,6 @@ interface StoreContextValue {
   categories: Category[];
   brands: Brand[];
   products: Product[];
-  shippingMethods: ShippingMethod[];
   loadingCatalog: boolean;
   catalogError: string | null;
   refreshCatalog: () => Promise<void>;
@@ -25,13 +23,14 @@ interface StoreContextValue {
 
 const DEFAULT_SETTINGS: StoreSettings = {
   storeName: 'JUMO',
-  tagline: 'Fuel Your Potential.',
-  announcementText: 'Livraison standard offerte dès 80,00 € d’achat.',
-  announcementEnabled: true,
-  currency: 'EUR',
+  tagline: '',
+  announcementText: '',
+  announcementEnabled: false,
+  currency: 'HTG',
   defaultLanguage: 'fr',
-  supportEmail: 'contact@jumo-nutrition.com',
-  taxRatePercent: 20,
+  supportEmail: '',
+  whatsappPhone: '50955362378',
+  taxRatePercent: 0,
   catalogSeeded: false,
 };
 
@@ -50,7 +49,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
@@ -68,7 +66,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const loaded = await getStoreSettings();
       if (loaded) {
-        setSettings({ ...DEFAULT_SETTINGS, ...loaded });
+        const merged = { ...DEFAULT_SETTINGS, ...loaded, currency: 'HTG' as const };
+        setSettings(merged);
+        try {
+          const savedLanguage = localStorage.getItem('jumo_lang');
+          if (!savedLanguage && (merged.defaultLanguage === 'fr' || merged.defaultLanguage === 'en')) {
+            setLanguageState(merged.defaultLanguage);
+            document.documentElement.lang = merged.defaultLanguage;
+          }
+        } catch {
+          // Keep the in-memory language if local storage is unavailable.
+        }
       }
     } catch (err) {
       console.error('Could not load store settings:', err);
@@ -79,16 +87,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setLoadingCatalog(true);
     setCatalogError(null);
     try {
-      const [cats, brs, prods, ships] = await Promise.all([
+      const [cats, brs, prods] = await Promise.all([
         listCategories(false),
         listBrands(false),
         listProducts(false),
-        listShippingMethods(false),
       ]);
       setCategories(cats);
       setBrands(brs);
       setProducts(prods);
-      setShippingMethods(ships);
     } catch (err) {
       console.error('Catalog load error:', err);
       setCatalogError('Impossible de charger le catalogue pour le moment. Vérifiez votre connexion et réessayez.');
@@ -108,12 +114,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         settings,
         language,
-        currency: settings.currency || 'EUR',
+        currency: 'HTG',
         setLanguage,
         categories,
         brands,
         products,
-        shippingMethods,
         loadingCatalog,
         catalogError,
         refreshCatalog,

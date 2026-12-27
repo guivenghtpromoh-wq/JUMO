@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { CloseIcon, PackageIcon } from '../../icons/JumoIcons.tsx';
 
 // ---------- Button ----------
@@ -67,24 +67,27 @@ export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement> & Field
   id,
   className = '',
   ...rest
-}) => (
-  <div className="flex flex-col gap-1.5">
-    {label && (
-      <label htmlFor={id} className="text-xs font-medium text-[#A5ABB0]">
-        {label}
-      </label>
-    )}
-    <input
-      id={id}
-      className={`h-12 w-full rounded-md bg-[#101214] border ${
-        error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
-      } px-3.5 text-sm text-[#F5F5F5] placeholder:text-[#6E767E] outline-none transition-colors ${className}`}
-      {...rest}
-    />
-    {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
-    {!error && hint && <p className="text-xs text-[#A5ABB0]">{hint}</p>}
-  </div>
-);
+}) => {
+  const fieldId = id || React.useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      {label && (
+        <label htmlFor={fieldId} className="text-xs font-medium text-[#A5ABB0]">
+          {label}
+        </label>
+      )}
+      <input
+        id={fieldId}
+        className={`h-12 w-full rounded-md bg-[#101214] border ${
+          error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
+        } px-3.5 text-sm text-[#F5F5F5] placeholder:text-[#6E767E] outline-none transition-colors ${className}`}
+        {...rest}
+      />
+      {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
+      {!error && hint && <p className="text-xs text-[#A5ABB0]">{hint}</p>}
+    </div>
+  );
+};
 
 export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement> & FieldProps> = ({
   label,
@@ -93,25 +96,28 @@ export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement> & Fi
   className = '',
   children,
   ...rest
-}) => (
-  <div className="flex flex-col gap-1.5">
-    {label && (
-      <label htmlFor={id} className="text-xs font-medium text-[#A5ABB0]">
-        {label}
-      </label>
-    )}
-    <select
-      id={id}
-      className={`h-12 w-full rounded-md bg-[#101214] border ${
-        error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
-      } px-3.5 text-sm text-[#F5F5F5] outline-none transition-colors ${className}`}
-      {...rest}
-    >
-      {children}
-    </select>
-    {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
-  </div>
-);
+}) => {
+  const fieldId = id || React.useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      {label && (
+        <label htmlFor={fieldId} className="text-xs font-medium text-[#A5ABB0]">
+          {label}
+        </label>
+      )}
+      <select
+        id={fieldId}
+        className={`h-12 w-full rounded-md bg-[#101214] border ${
+          error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
+        } px-3.5 text-sm text-[#F5F5F5] outline-none transition-colors ${className}`}
+        {...rest}
+      >
+        {children}
+      </select>
+      {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
+    </div>
+  );
+};
 
 export const Textarea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps> = ({
   label,
@@ -119,23 +125,26 @@ export const Textarea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement
   id,
   className = '',
   ...rest
-}) => (
-  <div className="flex flex-col gap-1.5">
-    {label && (
-      <label htmlFor={id} className="text-xs font-medium text-[#A5ABB0]">
-        {label}
-      </label>
-    )}
-    <textarea
-      id={id}
-      className={`min-h-28 w-full rounded-md bg-[#101214] border ${
-        error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
-      } px-3.5 py-3 text-sm text-[#F5F5F5] placeholder:text-[#6E767E] outline-none transition-colors ${className}`}
-      {...rest}
-    />
-    {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
-  </div>
-);
+}) => {
+  const fieldId = id || React.useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      {label && (
+        <label htmlFor={fieldId} className="text-xs font-medium text-[#A5ABB0]">
+          {label}
+        </label>
+      )}
+      <textarea
+        id={fieldId}
+        className={`min-h-28 w-full rounded-md bg-[#101214] border ${
+          error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
+        } px-3.5 py-3 text-sm text-[#F5F5F5] placeholder:text-[#6E767E] outline-none transition-colors ${className}`}
+        {...rest}
+      />
+      {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
+    </div>
+  );
+};
 
 // ---------- Image With Fallback ----------
 interface ImageWithFallbackProps {
@@ -154,6 +163,10 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   loading = 'lazy',
 }) => {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     return (
@@ -196,32 +209,77 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidthClass = 'max-w-2xl',
   children,
 }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const closeRef = React.useRef(onClose);
+  const titleId = React.useId();
+
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const focusable = dialog
+      ? Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      : [];
+    document.body.style.overflow = 'hidden';
+    focusable[0]?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={title}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
-        className={`jumo-enter w-full ${maxWidthClass} max-h-[92vh] overflow-y-auto bg-[#202429] border border-[#343A40] rounded-t-xl sm:rounded-lg`}
+        ref={dialogRef}
+        className={`jumo-enter max-h-[92vh] w-full overflow-y-auto rounded-t-xl border border-[#343A40] bg-[#202429] sm:rounded-lg ${maxWidthClass}`}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-5 py-4 bg-[#202429] border-b border-[#343A40]">
-          <h3 className="text-base font-semibold text-[#F5F5F5]">{title}</h3>
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#343A40] bg-[#202429] px-5 py-4">
+          <h3 id={titleId} className="text-base font-semibold text-[#F5F5F5]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="w-10 h-10 inline-flex items-center justify-center rounded-md text-[#A5ABB0] hover:text-[#F5F5F5] hover:bg-[#101214] cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[#A5ABB0] hover:bg-[#101214] hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-[#C8FF3D] cursor-pointer"
           >
             <CloseIcon size={20} />
           </button>
         </div>
-        <div className="p-5 sm:p-6">{children}</div>
+        <div className="p-4 sm:p-6">{children}</div>
       </div>
     </div>
   );
@@ -319,9 +377,10 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
         <div className="min-h-screen bg-[#101214] text-[#F5F5F5] flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-[#202429] border border-[#343A40] rounded-lg p-6 text-center">
             <h1 className="text-xl font-bold mb-2">Une erreur est survenue</h1>
-            <p className="text-sm text-[#A5ABB0] mb-5">
-              L’interface a rencontré un incident inattendu. Vous pouvez recharger la page pour reprendre.
+            <p className="text-sm text-[#A5ABB0] mb-3">
+              L’interface a rencontré un incident inattendu. Le détail technique ci-dessous aidera à corriger le problème.
             </p>
+            <pre className="mb-5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-[#E35D5B]/30 bg-black/30 p-3 text-left text-xs text-[#F5B7B5]">{this.state.message || 'Erreur non précisée'}</pre>
             <Button onClick={() => window.location.reload()}>Recharger la page</Button>
           </div>
         </div>

@@ -1,14 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { JumoLogo } from '../../icons/JumoLogo.tsx';
-import {
-  CloseIcon,
-  MenuIcon,
-  SearchIcon,
-  ShoppingBagIcon,
-  UserIcon,
-} from '../../icons/JumoIcons.tsx';
+import { CloseIcon, MenuIcon, SearchIcon } from '../../icons/JumoIcons.tsx';
 import { useAuth } from '../../hooks/useAuth.tsx';
-import { useCart } from '../../hooks/useCart.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { UI_COPY } from '../../lib/format.ts';
 
@@ -20,15 +13,52 @@ interface PublicLayoutProps {
 
 export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, children }) => {
   const { settings, language, setLanguage } = useStore();
-  const { itemCount } = useCart();
   const { isAdmin } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [announcementHidden, setAnnouncementHidden] = useState(false);
   const copy = UI_COPY[language];
+  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\D/g, '') || '50955362378';
+  const whatsappUrl = `https://wa.me/${whatsappNumber}`;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = document.getElementById('jumo-mobile-menu');
+    const focusable = panel
+      ? Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      : [];
+    document.body.style.overflow = 'hidden';
+    focusable[0]?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [menuOpen]);
 
   const navLinks = [
     { to: '/', label: copy.navHome },
-    { to: '/catalogue', label: copy.navCatalog },
+    { to: '/catalogue', label: 'Produits' },
     { to: '/recherche', label: copy.navSearch },
     { to: '/infos/a-propos', label: copy.navAbout },
     ...(isAdmin ? [{ to: '/admin', label: copy.navAdmin }] : []),
@@ -39,323 +69,137 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
     navigate(to);
   };
 
+  const activeLink = (to: string) =>
+    to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#101214] text-[#F5F5F5]">
-      {/* Dismissible Slim Announcement Bar (<= 36px) */}
       {settings.announcementEnabled && settings.announcementText && !announcementHidden && (
-        <div className="bg-[#C8FF3D] text-[#101214] h-9 flex items-center justify-center px-10 relative text-xs font-semibold tracking-wide">
+        <div className="relative flex h-9 items-center justify-center bg-[#C8FF3D] px-10 text-center text-xs font-semibold tracking-wide text-[#101214]">
           <span className="truncate">{settings.announcementText}</span>
-          <button
-            type="button"
-            onClick={() => setAnnouncementHidden(true)}
-            aria-label="Masquer l’annonce"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center hover:bg-black/10 rounded cursor-pointer"
-          >
+          <button type="button" onClick={() => setAnnouncementHidden(true)} aria-label="Masquer l’annonce" className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded hover:bg-black/10">
             <CloseIcon size={14} />
           </button>
         </div>
       )}
 
-      {/* Primary Header — 3-Zone Contract */}
-      <header className="sticky top-0 z-40 h-16 lg:h-20 bg-[#101214]/95 backdrop-blur-sm border-b border-[#343A40]">
-        <div className="max-w-[1320px] h-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 lg:gap-8">
-          {/* Zone 1: Brand wordmark */}
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Ouvrir le menu"
-              className="lg:hidden w-10 h-10 -ml-2 inline-flex items-center justify-center text-[#F5F5F5] hover:bg-[#202429] rounded-md cursor-pointer"
-            >
+      <header className="sticky top-0 z-40 border-b border-[#343A40] bg-[#101214]/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-[72px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:h-20 lg:px-8">
+          <div className="flex shrink-0 items-center gap-3">
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#F5F5F5] transition-colors hover:bg-[#202429] focus-visible:outline-2 focus-visible:outline-[#C8FF3D] lg:hidden">
               <MenuIcon size={22} />
             </button>
-            <button
-              type="button"
-              onClick={() => go('/')}
-              className="inline-flex items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C8FF3D] rounded"
-              aria-label="JUMO Accueil"
-            >
-              <JumoLogo variant="horizontal" tone="dark-bg" height={24} className="sm:hidden" />
-              <JumoLogo variant="horizontal" tone="dark-bg" height={28} className="hidden sm:block" />
+            <button type="button" onClick={() => go('/')} aria-label="JUMO — Accueil" className="rounded focus-visible:outline-2 focus-visible:outline-[#C8FF3D]">
+              <JumoLogo variant="horizontal" tone="dark-bg" height={27} />
             </button>
           </div>
 
-          {/* Zone 2: Concise single-line navigation links */}
-          <nav className="hidden lg:flex items-center gap-7" aria-label="Navigation principale">
-            {navLinks.map((link) => {
-              const active =
-                link.to === '/' ? pathname === '/' : pathname === link.to || pathname.startsWith(`${link.to}/`);
-              return (
-                <button
-                  key={link.to}
-                  type="button"
-                  onClick={() => go(link.to)}
-                  className={`text-sm font-medium whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                    active
-                      ? 'text-[#C8FF3D] border-b border-[#C8FF3D]'
-                      : 'text-[#A5ABB0] hover:text-[#F5F5F5] border-b border-transparent'
-                  }`}
-                >
-                  {link.label}
-                </button>
-              );
-            })}
+          <nav className="hidden items-center gap-8 lg:flex" aria-label="Navigation principale">
+            {navLinks.map((link) => (
+              <button key={link.to} type="button" aria-current={activeLink(link.to) ? 'page' : undefined} onClick={() => go(link.to)} className={`relative rounded py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D] ${activeLink(link.to) ? 'text-[#C8FF3D]' : 'text-[#A5ABB0] hover:text-white'}`}>
+                {link.label}
+                {activeLink(link.to) && <span className="absolute inset-x-0 -bottom-1 h-px bg-[#C8FF3D]" />}
+              </button>
+            ))}
           </nav>
 
-          {/* Zone 3: Account + Search (mobile) + Shopping Bag */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => go('/recherche')}
-              aria-label={copy.navSearch}
-              className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-md text-[#F5F5F5] hover:bg-[#202429] cursor-pointer"
-            >
-              <SearchIcon size={20} />
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => go('/recherche')} aria-label={copy.navSearch} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#F5F5F5] transition-colors hover:bg-[#202429]">
+              <SearchIcon size={19} />
             </button>
-            <button
-              type="button"
-              onClick={() => go('/compte')}
-              aria-label={copy.navAccount}
-              className={`w-10 h-10 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer ${
-                pathname.startsWith('/compte') ? 'text-[#C8FF3D] bg-[#202429]' : 'text-[#F5F5F5] hover:bg-[#202429]'
-              }`}
-            >
-              <UserIcon size={20} active={pathname.startsWith('/compte')} />
-            </button>
-            <button
-              type="button"
-              onClick={() => go('/panier')}
-              aria-label={`${copy.navCart} (${itemCount})`}
-              className={`h-10 px-3 inline-flex items-center gap-2 rounded-md text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                pathname.startsWith('/panier')
-                  ? 'bg-[#C8FF3D] text-[#101214]'
-                  : 'bg-[#202429] text-[#F5F5F5] hover:bg-[#2B3036]'
-              }`}
-            >
-              <ShoppingBagIcon size={18} />
-              <span className="tabular-nums">{itemCount}</span>
-            </button>
+            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="hidden h-11 items-center justify-center rounded-full bg-[#C8FF3D] px-5 text-sm font-bold text-[#101214] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#d8ff70] sm:inline-flex">
+              Contacter le vendeur
+            </a>
           </div>
         </div>
       </header>
 
-      {/* Mobile Navigation Drawer */}
       {menuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex" role="dialog" aria-modal="true" aria-label="Menu mobile">
-          <div className="fixed inset-0 bg-black/75" onClick={() => setMenuOpen(false)} />
-          <div className="jumo-drawer relative w-80 max-w-[85vw] h-full bg-[#101214] border-r border-[#343A40] flex flex-col">
-            <div className="h-16 px-4 flex items-center justify-between border-b border-[#343A40]">
-              <JumoLogo variant="horizontal" tone="dark-bg" height={24} />
-              <button
-                type="button"
-                onClick={() => setMenuOpen(false)}
-                aria-label="Fermer le menu"
-                className="w-10 h-10 inline-flex items-center justify-center rounded-md text-[#A5ABB0] hover:text-[#F5F5F5] cursor-pointer"
-              >
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Menu mobile">
+          <button type="button" aria-label="Fermer le menu" onClick={() => setMenuOpen(false)} className="absolute inset-0 bg-black/70" />
+          <div id="jumo-mobile-menu" className="jumo-drawer relative flex h-full w-[min(360px,90vw)] flex-col border-r border-[#343A40] bg-[#101214] shadow-2xl">
+            <div className="flex h-[72px] items-center justify-between border-b border-[#343A40] px-5">
+              <JumoLogo variant="horizontal" tone="dark-bg" height={25} />
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#A5ABB0] hover:bg-[#202429] hover:text-white">
                 <CloseIcon size={20} />
               </button>
             </div>
-            <nav className="flex-1 p-4 flex flex-col gap-1 overflow-y-auto">
-              {navLinks.map((link) => {
-                const active =
-                  link.to === '/' ? pathname === '/' : pathname === link.to || pathname.startsWith(`${link.to}/`);
-                return (
-                  <button
-                    key={link.to}
-                    type="button"
-                    onClick={() => go(link.to)}
-                    className={`h-12 px-4 rounded-md text-left text-base font-medium transition-colors cursor-pointer ${
-                      active ? 'bg-[#202429] text-[#C8FF3D]' : 'text-[#F5F5F5] hover:bg-[#202429]'
-                    }`}
-                  >
-                    {link.label}
-                  </button>
-                );
-              })}
-              <div className="my-4 border-t border-[#343A40]" />
-              <button
-                type="button"
-                onClick={() => go('/compte')}
-                className="h-12 px-4 rounded-md text-left text-sm text-[#A5ABB0] hover:text-[#F5F5F5] hover:bg-[#202429] cursor-pointer"
-              >
-                {copy.navAccount}
-              </button>
-              <button
-                type="button"
-                onClick={() => go('/infos/faq')}
-                className="h-12 px-4 rounded-md text-left text-sm text-[#A5ABB0] hover:text-[#F5F5F5] hover:bg-[#202429] cursor-pointer"
-              >
-                FAQ
-              </button>
-              <button
-                type="button"
-                onClick={() => go('/infos/contact')}
-                className="h-12 px-4 rounded-md text-left text-sm text-[#A5ABB0] hover:text-[#F5F5F5] hover:bg-[#202429] cursor-pointer"
-              >
-                Contact
-              </button>
+            <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-4">
+              {navLinks.map((link) => (
+                <button key={link.to} type="button" aria-current={activeLink(link.to) ? 'page' : undefined} onClick={() => go(link.to)} className={`flex min-h-12 items-center rounded-lg px-4 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8FF3D] ${activeLink(link.to) ? 'bg-[#202429] text-[#C8FF3D]' : 'text-[#F5F5F5] hover:bg-[#202429]'}`}>
+                  {link.label}
+                </button>
+              ))}
+              <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-[#C8FF3D] px-4 text-sm font-bold text-[#101214] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D]">
+                Contacter le vendeur
+              </a>
             </nav>
-            <div className="p-4 border-t border-[#343A40] flex items-center justify-between">
+            <div className="flex items-center justify-between border-t border-[#343A40] p-4">
               <span className="text-xs text-[#A5ABB0]">Langue</span>
-              <div className="flex items-center gap-1 bg-[#202429] p-1 rounded-md">
-                <button
-                  type="button"
-                  onClick={() => setLanguage('fr')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded cursor-pointer ${
-                    language === 'fr' ? 'bg-[#C8FF3D] text-[#101214]' : 'text-[#A5ABB0]'
-                  }`}
-                >
-                  FR
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLanguage('en')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded cursor-pointer ${
-                    language === 'en' ? 'bg-[#C8FF3D] text-[#101214]' : 'text-[#A5ABB0]'
-                  }`}
-                >
-                  EN
-                </button>
+              <div className="flex rounded-lg bg-[#202429] p-1">
+                {(['fr', 'en'] as const).map((lang) => (
+                  <button key={lang} type="button" onClick={() => setLanguage(lang)} className={`rounded-md px-3 py-1.5 text-xs font-bold ${language === lang ? 'bg-[#C8FF3D] text-[#101214]' : 'text-[#A5ABB0]'}`}>
+                    {lang.toUpperCase()}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Main Content */}
       <main className="flex-1">{children}</main>
 
-      {/* Footer */}
-      <footer className="bg-[#101214] border-t border-[#343A40] mt-16">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-            <div className="space-y-4">
-              <JumoLogo variant="horizontal" tone="dark-bg" height={28} />
-              <p className="text-sm text-[#A5ABB0] max-w-xs leading-relaxed">
-                {settings.tagline || 'Fuel Your Potential.'} Nutrition sportive, protéines filtrées et formules
-                transparentes conçues pour l’entraînement quotidien.
-              </p>
-              <div className="flex items-center gap-1.5 bg-[#202429] p-1 rounded-md w-fit">
-                <button
-                  type="button"
-                  onClick={() => setLanguage('fr')}
-                  className={`px-3 py-1 text-xs font-semibold rounded cursor-pointer ${
-                    language === 'fr' ? 'bg-[#C8FF3D] text-[#101214]' : 'text-[#A5ABB0] hover:text-[#F5F5F5]'
-                  }`}
-                >
-                  FR
+      <footer className="mt-20 border-t border-[#343A40] bg-[#0B0D0F]">
+        <div className="mx-auto grid max-w-[1320px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
+          <div className="space-y-4">
+            <JumoLogo variant="horizontal" tone="dark-bg" height={27} />
+            <p className="max-w-xs text-sm leading-6 text-[#A5ABB0]">{settings.tagline || 'Catalogue de nutrition sportive.'} Découvrez les produits JUMO et contactez directement le vendeur pour toute question ou disponibilité.</p>
+          </div>
+          <div>
+            <h2 className="mb-4 text-sm font-bold text-white">Explorer</h2>
+            <div className="flex flex-col items-start gap-3 text-sm text-[#A5ABB0]">
+              <button onClick={() => go('/catalogue')} className="transition-colors hover:text-[#C8FF3D]">Tous les produits</button>
+              <button onClick={() => go('/recherche')} className="transition-colors hover:text-[#C8FF3D]">Rechercher un produit</button>
+              <button onClick={() => go('/infos/a-propos')} className="transition-colors hover:text-[#C8FF3D]">À propos</button>
+            </div>
+          </div>
+          <div>
+            <h2 className="mb-4 text-sm font-bold text-white">Contact</h2>
+            <p className="mb-3 text-sm leading-6 text-[#A5ABB0]">Une question sur un produit ou sa disponibilité ? Échangez directement avec le vendeur.</p>
+            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#C8FF3D] hover:underline">Écrire sur WhatsApp</a>
+            {settings.supportEmail && (
+              <a href={`mailto:${settings.supportEmail}`} className="mt-2 block text-sm text-[#A5ABB0] transition-colors hover:text-[#C8FF3D]">{settings.supportEmail}</a>
+            )}
+          </div>
+          <div>
+            <h2 className="mb-4 text-sm font-bold text-white">Langue</h2>
+            <div className="flex gap-2">
+              {(['fr', 'en'] as const).map((lang) => (
+                <button key={lang} type="button" onClick={() => setLanguage(lang)} className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${language === lang ? 'border-[#C8FF3D] bg-[#C8FF3D]/10 text-[#C8FF3D]' : 'border-[#343A40] text-[#A5ABB0] hover:text-white'}`}>
+                  {lang.toUpperCase()}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setLanguage('en')}
-                  className={`px-3 py-1 text-xs font-semibold rounded cursor-pointer ${
-                    language === 'en' ? 'bg-[#C8FF3D] text-[#101214]' : 'text-[#A5ABB0] hover:text-[#F5F5F5]'
-                  }`}
-                >
-                  EN
-                </button>
+              ))}
+            </div>
+            <div className="mt-6 border-t border-white/10 pt-5">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#7F8991]">Informations</h3>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-3 text-xs text-[#A5ABB0]">
+                {[
+                  ['FAQ', '/infos/faq'],
+                  ['Livraison', '/infos/livraison'],
+                  ['Retours', '/infos/retours'],
+                  ['Conditions', '/infos/cgv'],
+                  ['Confidentialité', '/infos/confidentialite'],
+                  ['Cookies', '/infos/cookies'],
+                  ['Contact', '/infos/contact'],
+                ].map(([label, to]) => (
+                  <button key={to} type="button" onClick={() => go(to)} className="text-left transition-colors hover:text-[#C8FF3D] focus-visible:outline-2 focus-visible:outline-[#C8FF3D]">{label}</button>
+                ))}
               </div>
             </div>
-
-            <div>
-              <h4 className="text-sm font-semibold text-[#F5F5F5] mb-4">Boutique</h4>
-              <ul className="space-y-2.5 text-sm text-[#A5ABB0]">
-                <li>
-                  <button type="button" onClick={() => go('/catalogue')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Tous les produits
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/catalogue?cat=whey-isolate')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Whey Isolate
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/catalogue?cat=whey-concentrate')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Whey Concentrate
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/catalogue?cat=casein')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Caséine
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/catalogue?cat=plant-protein')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Protéine végétale
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold text-[#F5F5F5] mb-4">Informations</h4>
-              <ul className="space-y-2.5 text-sm text-[#A5ABB0]">
-                <li>
-                  <button type="button" onClick={() => go('/infos/a-propos')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    À propos de JUMO
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/infos/faq')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Questions fréquentes
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/infos/livraison')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Livraison
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/infos/retours')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Retours et remboursements
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/infos/contact')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Contact
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold text-[#F5F5F5] mb-4">Légal & Espace</h4>
-              <ul className="space-y-2.5 text-sm text-[#A5ABB0]">
-                <li>
-                  <button type="button" onClick={() => go('/infos/cgv')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Conditions générales
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/infos/confidentialite')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Confidentialité
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/infos/cookies')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Politique des cookies
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/compte')} className="hover:text-[#F5F5F5] cursor-pointer">
-                    Mon compte
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => go('/admin')} className="hover:text-[#C8FF3D] cursor-pointer">
-                    Administration
-                  </button>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-12 pt-6 border-t border-[#343A40] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#A5ABB0]">
-            <span>© {new Date().getFullYear()} JUMO. Tous droits réservés.</span>
-            <span>{settings.supportEmail || 'contact@jumo-nutrition.com'}</span>
           </div>
         </div>
+        <div className="border-t border-[#343A40] px-4 py-5 text-center text-xs text-[#6F777E]">© {new Date().getFullYear()} JUMO. Tous droits réservés.</div>
       </footer>
     </div>
   );

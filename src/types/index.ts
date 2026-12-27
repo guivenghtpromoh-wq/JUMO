@@ -1,8 +1,9 @@
-import type { Timestamp } from 'firebase/firestore';
+export type Timestamp = string | null;
 
 export type Language = 'fr' | 'en';
 export type Currency = 'EUR' | 'USD' | 'CAD' | 'HTG';
 export type ProductStatus = 'draft' | 'published' | 'archived';
+export type ProductType = 'nutrition' | 'accessory' | 'clothing' | 'footwear' | 'equipment';
 export type UserRole = 'customer' | 'admin';
 export type OrderStatus =
   | 'pending'
@@ -82,6 +83,7 @@ export interface Brand {
 
 export interface Product {
   id: string;
+  productType: ProductType;
   slug: string;
   name: string;
   subtitle?: string;
@@ -149,7 +151,7 @@ export interface ProductMedia {
 export interface InventoryMovement {
   id: string;
   productId: string;
-  variantId: string;
+  variantId: string | null;
   sku?: string;
   productName?: string;
   delta: number;
@@ -276,6 +278,7 @@ export interface StoreSettings {
   currency: Currency;
   defaultLanguage: Language;
   supportEmail?: string;
+  whatsappPhone?: string;
   taxRatePercent?: number;
   catalogSeeded?: boolean;
   updatedAt?: Timestamp | null;

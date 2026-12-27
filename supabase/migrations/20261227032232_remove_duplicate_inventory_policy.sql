@@ -1,0 +1,1 @@
+drop policy if exists "Admins manage inventory movements" on public.inventory_movements;
