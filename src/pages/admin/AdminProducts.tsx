@@ -9,6 +9,7 @@ import {
 import { useAuth } from '../../hooks/useAuth.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
+import { useRouter } from '../../hooks/useRouter.ts';
 import { formatMoney, slugify } from '../../lib/format.ts';
 import { productSchema, variantSchema } from '../../lib/validation.ts';
 import { deleteUploadedMedia, uploadMediaWithProgress } from '../../lib/mediaUpload.ts';
@@ -44,6 +45,7 @@ const parseOptionalNumber = (value: string): number | undefined => {
 };
 
 export const AdminProducts: React.FC = () => {
+  const { navigate } = useRouter();
   const { supabaseUser } = useAuth();
   const { currency, language, refreshCatalog } = useStore();
   const toast = useToast();
