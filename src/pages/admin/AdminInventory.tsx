@@ -199,6 +199,7 @@ export const AdminInventory: React.FC = () => {
         ) : movements.length === 0 ? (
           <p className="text-sm text-[#A5ABB0]">Aucun mouvement enregistré pour le moment.</p>
         ) : (
+          <>
           <div className="space-y-2 md:hidden">
             {movements.map((movement) => (
               <article key={movement.id} className="rounded-xl border border-[#343A40] bg-[#101214]/60 p-3">
@@ -244,6 +245,7 @@ export const AdminInventory: React.FC = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
