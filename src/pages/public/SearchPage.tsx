@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CloseIcon, SearchIcon } from '../../icons/JumoIcons.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
@@ -27,6 +27,10 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
   const [term, setTerm] = useState(params.get('q') || '');
   const [cat, setCat] = useState('');
   const [history, setHistory] = useState<string[]>(() => loadHistory());
+
+  useEffect(() => {
+    setTerm(params.get('q') || '');
+  }, [params]);
 
   useSeo({
     title: term ? `Recherche : ${term} — JUMO` : 'Rechercher un produit — JUMO',
