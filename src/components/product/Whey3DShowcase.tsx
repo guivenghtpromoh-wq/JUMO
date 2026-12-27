@@ -11,7 +11,16 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName, ima
   const [dragging, setDragging] = useState(false);
   const pointer = useRef<{ id: number; x: number; y: number; rotation: number; tilt: number } | null>(null);
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {\n    const step = event.shiftKey ? 30 : 12;\n    if (event.key === 'ArrowLeft') { event.preventDefault(); setRotation((value) => value - step); }\n    else if (event.key === 'ArrowRight') { event.preventDefault(); setRotation((value) => value + step); }\n    else if (event.key === 'ArrowUp') { event.preventDefault(); setTilt((value) => Math.max(-17, value - 4)); }\n    else if (event.key === 'ArrowDown') { event.preventDefault(); setTilt((value) => Math.min(17, value + 4)); }\n    else if (event.key === 'Home') { event.preventDefault(); setRotation(-18); setTilt(-4); }\n  };\n\n  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = event.shiftKey ? 30 : 12;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); setRotation((value) => value - step); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); setRotation((value) => value + step); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); setTilt((value) => Math.max(-17, value - 4)); }
+    else if (event.key === 'ArrowDown') { event.preventDefault(); setTilt((value) => Math.min(17, value + 4)); }
+    else if (event.key === 'Home') { event.preventDefault(); setRotation(-18); setTilt(-4); }
+  };
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, rotation, tilt };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
@@ -37,6 +46,9 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName, ima
       <div className="jumo-whey-ring jumo-whey-ring-secondary pointer-events-none absolute h-[58%] w-[58%] rounded-full border border-white/[0.06]" />
       <div className="jumo-whey-floor pointer-events-none absolute bottom-[13%] h-[14%] w-[60%] rounded-[50%]" />
       <div className={`jumo-whey-interaction relative z-10 flex h-[76%] w-full cursor-grab items-center justify-center touch-pan-y ${dragging ? 'is-dragging cursor-grabbing' : ''}`}
+        role="group" tabIndex={0}
+        aria-label={`Contrôle du produit ${productName}. Utilisez les flèches pour le faire pivoter, Maj plus flèche pour un mouvement plus rapide, et Début pour réinitialiser.`}
+        onKeyDown={onKeyDown}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
         style={{ touchAction: 'pan-y' }}>
         <div className={`jumo-whey-object ${dragging ? 'is-dragging' : ''}`} style={{ transform: `rotateX(${tilt}deg) rotateY(${rotation}deg)` }}>
