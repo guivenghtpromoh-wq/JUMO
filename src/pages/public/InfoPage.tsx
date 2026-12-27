@@ -71,7 +71,7 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
 };
 
 export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
-  const { products } = useStore();
+  const { products, settings } = useStore();
   const presentationProduct = products.find((product) => product.status === 'published' && product.primaryImageUrl);
   const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\D/g, '') || '50955362378';
   const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(GENERAL_MESSAGE)}`;
