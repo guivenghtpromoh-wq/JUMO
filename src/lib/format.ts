@@ -1,4 +1,4 @@
-import type { Timestamp } from 'firebase/firestore';
+import type { Timestamp } from '../types/index.ts';
 import type { Currency, Language, OrderStatus, PaymentStatus } from '../types/index.ts';
 
 export function formatMoney(cents: number, currency: Currency = 'EUR', lang: Language = 'fr'): string {
@@ -28,8 +28,6 @@ export function formatDate(
     date = new Date(value);
   } else if (value instanceof Date) {
     date = value;
-  } else if (typeof value === 'object' && 'toDate' in value && typeof value.toDate === 'function') {
-    date = value.toDate();
   } else {
     return '—';
   }
