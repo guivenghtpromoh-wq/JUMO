@@ -6,7 +6,8 @@ const BUCKET = "jumo-product-media";
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime"]);
 const EXTENSIONS:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
-const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, DELETE, OPTIONS","Vary":"Origin"};
+const ALLOWED_ORIGIN="https://jumo-vitrine.pages.dev";
+const corsHeaders={"Access-Control-Allow-Origin":ALLOWED_ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, DELETE, OPTIONS","Vary":"Origin"};
 function respond(data:unknown,status=200){return new Response(JSON.stringify(data),{status,headers:{...corsHeaders,"Content-Type":"application/json; charset=utf-8"}});}
 async function verifyAdmin(request:Request):Promise<boolean>{
  const auth=request.headers.get("Authorization")||"";const token=auth.startsWith("Bearer ")?auth.slice(7):"";
@@ -14,7 +15,7 @@ async function verifyAdmin(request:Request):Promise<boolean>{
  if(!token||!url||!anon)return false;
  const client=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
  const [{data,error},{data:claimsData,error:claimsError}]=await Promise.all([client.auth.getUser(token),client.auth.getClaims(token)]);
- return !error&&!claimsError&&data.user?.email?.toLowerCase()===ADMIN_EMAIL&&Boolean(data.user.email_confirmed_at)&&claimsData.claims?.aal==="aal2";
+ return !error&&!claimsError&&Boolean(data.user?.email_confirmed_at)&&(data.user?.email?.toLowerCase()===ADMIN_EMAIL||data.user?.app_metadata?.role==="admin")&&claimsData.claims?.aal==="aal2";
 }
 function validSignature(type:string,b:Uint8Array):boolean{
  if(type==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255;
@@ -33,7 +34,9 @@ function getStorageClient(){
  return createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
 }
 Deno.serve(async(request:Request)=>{
- if(request.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
+ const origin=request.headers.get("Origin");
+ if(request.method==="OPTIONS")return origin===ALLOWED_ORIGIN?new Response("ok",{headers:corsHeaders}):new Response("forbidden",{status:403});
+ if(origin!==ALLOWED_ORIGIN)return respond({error:"Origine non autorisée."},403);
  if(request.method!=="POST"&&request.method!=="DELETE")return respond({error:"Méthode non autorisée."},405);
  if(!await verifyAdmin(request))return respond({error:"Accès administrateur refusé. Connectez-vous avec le compte autorisé."},401);
  let client: ReturnType<typeof getStorageClient>;try{client=getStorageClient();}catch{return respond({error:"Le stockage Supabase n’est pas configuré."},503);}
