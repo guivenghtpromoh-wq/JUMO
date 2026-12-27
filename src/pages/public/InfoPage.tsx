@@ -13,7 +13,7 @@ const GENERAL_MESSAGE = 'Bonjour, je souhaite avoir des informations sur les pro
 const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: { h: string; p: string }[] }> = {
   'a-propos': {
     title: 'À propos de JUMO',
-    subtitle: 'Fuel Your Potential.',
+    subtitle: 'Notre catalogue de nutrition sportive.',
     sections: [
       { h: 'Notre approche', p: 'JUMO présente une sélection de produits de nutrition sportive. Chaque fiche rassemble les informations disponibles, les photos et le prix affiché pour vous aider à faire votre choix.' },
       { h: 'Des informations produit claires', p: 'Les compositions, valeurs nutritionnelles, ingrédients et allergènes sont affichés lorsqu’ils ont été renseignés pour le produit concerné. Pour toute précision, contactez directement le vendeur.' },
