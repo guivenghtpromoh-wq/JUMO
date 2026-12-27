@@ -102,7 +102,34 @@ export const AdminInventory: React.FC = () => {
         </p>
       </div>
 
-      <div className="bg-[#202429] border border-[#343A40] rounded-lg overflow-x-auto">
+      <div className="grid grid-cols-1 gap-3 md:hidden">
+        {rows.map((row) => {
+          const low = row.variant.stockQuantity <= row.variant.lowStockThreshold;
+          return (
+            <article key={row.variant.id} className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="truncate text-sm font-bold text-white">{row.productName}</h2>
+                  <p className="mt-1 text-xs text-[#A5ABB0]">{row.variant.formatLabel} · {row.variant.flavorLabel}</p>
+                  <p className="mt-1 text-[11px] text-[#7F8991]">SKU : {row.variant.sku}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${low ? 'bg-[#E35D5B]/10 text-[#E35D5B]' : 'bg-[#4BBF83]/10 text-[#4BBF83]'}`}>
+                  {row.variant.stockQuantity} unités
+                </span>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#8E989F]">
+                <span>Seuil : {row.variant.lowStockThreshold}</span>
+                {row.variant.batchNumber && <span>Lot : {row.variant.batchNumber}</span>}
+                {row.variant.expiryDate && <span>Expire : {row.variant.expiryDate}</span>}
+              </div>
+              <Button block size="sm" variant="secondary" className="mt-4" onClick={() => { setSelected(row); setDelta(''); setNote(''); }}>Ajuster le stock</Button>
+            </article>
+          );
+        })}
+        {rows.length === 0 && <p className="rounded-xl border border-[#343A40] bg-[#191D21] p-6 text-center text-sm text-[#8E989F]">Aucune variante enregistrée.</p>}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-lg border border-[#343A40] bg-[#202429] md:block">
         <table className="w-full text-sm text-left border-collapse min-w-[700px]">
           <thead>
             <tr className="border-b border-[#343A40] text-xs text-[#A5ABB0]">
@@ -141,7 +168,7 @@ export const AdminInventory: React.FC = () => {
         </table>
       </div>
 
-      <section className="bg-[#202429] border border-[#343A40] rounded-lg p-6 space-y-4">
+      <section className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4 sm:p-6 space-y-4">
         <h2 className="text-base font-bold text-[#F5F5F5]">Historique des mouvements</h2>
         {movements.length === 0 ? (
           <p className="text-sm text-[#A5ABB0]">Aucun mouvement enregistré pour le moment.</p>
