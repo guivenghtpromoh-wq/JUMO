@@ -667,6 +667,17 @@ export const AdminProducts: React.FC = () => {
                     ) : (
                       <ImageWithFallback src={m.url} alt={m.alt || manageProd.name} />
                     )}
+                    {m.kind === 'image' && (
+                      <button
+                        type="button"
+                        aria-pressed={manageProd.primaryImageUrl === m.url}
+                        disabled={manageProd.primaryImageUrl === m.url}
+                        onClick={() => void handleSetPrimaryImage(m)}
+                        className="absolute bottom-2 left-2 rounded-md border border-white/15 bg-black/80 px-2.5 py-2 text-[10px] font-bold text-white disabled:border-[#C8FF3D]/50 disabled:text-[#C8FF3D]"
+                      >
+                        {manageProd.primaryImageUrl === m.url ? 'Photo principale' : 'Définir principale'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       aria-label="Supprimer ce média"
