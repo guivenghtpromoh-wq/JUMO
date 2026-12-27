@@ -375,7 +375,7 @@ export const AdminSettings: React.FC = () => {
       <section className="rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6">
         <div className="mb-4">
           <h2 className="text-base font-bold text-white">Journal d’activité</h2>
-          <p className="mt-1 text-xs text-[#7F8991]">Actions d’administration enregistrées dans Firestore.</p>
+          <p className="mt-1 text-xs text-[#7F8991]">Actions d’administration enregistrées dans Supabase.</p>
         </div>
         {loadingData ? (
           <p className="text-sm text-[#8E989F]">Chargement du journal…</p>
