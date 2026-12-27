@@ -36,9 +36,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
   )?.id || categoryFilter;
 
   useSeo({
-    title: 'Boutique & Catalogue Protéines — JUMO',
+    title: 'Catalogue sport & nutrition — JUMO',
     description:
-      'Filtrez les protéines JUMO par catégorie, marque, format, saveur, prix et disponibilité. Comparez les valeurs nutritionnelles.',
+      'Parcourez les protéines, accessoires, vêtements, chaussures et équipements sportifs JUMO par catégorie, marque, prix et disponibilité.',
     canonicalUrl: 'https://jumo-vitrine.pages.dev/catalogue',
   });
 
@@ -132,7 +132,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Rechercher un produit..."
+            placeholder="Rechercher protéines, gants, vêtements, chaussures..."
             aria-label="Rechercher dans le catalogue"
             className="pl-10"
           />
@@ -175,7 +175,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
 
       {allFormats.length > 0 && (
         <Select
-          label="Format"
+          label="Taille, pointure ou format"
           value={formatFilter}
           onChange={(e) => {
             setFormatFilter(e.target.value);
@@ -193,7 +193,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
 
       {allFlavors.length > 0 && (
         <Select
-          label="Saveur"
+          label="Couleur ou saveur"
           value={flavorFilter}
           onChange={(e) => {
             setFlavorFilter(e.target.value);
@@ -257,7 +257,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-6 border-b border-[#343A40]">
         <div>
-          <h1 className="text-[30px] sm:text-[38px] font-bold tracking-tight text-[#F5F5F5]">Catalogue</h1>
+          <h1 className="text-[30px] sm:text-[38px] font-bold tracking-tight text-[#F5F5F5]" >Tous les produits</h1>
           <p className="text-sm text-[#A5ABB0] mt-1 tabular-nums">
             {filtered.length} produit{filtered.length > 1 ? 's' : ''} affiché{filtered.length > 1 ? 's' : ''}
           </p>
