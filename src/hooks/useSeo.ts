@@ -5,9 +5,10 @@ interface SeoOptions {
   description: string;
   jsonLd?: Record<string, unknown> | null;
   canonicalUrl?: string;
+  robots?: string;
 }
 
-export function useSeo({ title, description, jsonLd, canonicalUrl }: SeoOptions) {
+export function useSeo({ title, description, jsonLd, canonicalUrl, robots = 'index, follow' }: SeoOptions) {
   useEffect(() => {
     document.title = title;
     const setMeta = (selector: string, attr: string, value: string) => {
@@ -25,6 +26,7 @@ export function useSeo({ title, description, jsonLd, canonicalUrl }: SeoOptions)
     };
 
     setMeta('meta[name="description"]', 'content', description);
+    setMeta('meta[name="robots"]', 'content', robots);
     setMeta('meta[property="og:title"]', 'content', title);
     setMeta('meta[property="og:description"]', 'content', description);
     if (canonicalUrl) setMeta('meta[property="og:url"]', 'content', canonicalUrl);
@@ -54,5 +56,5 @@ export function useSeo({ title, description, jsonLd, canonicalUrl }: SeoOptions)
     } else if (script) {
       script.remove();
     }
-  }, [title, description, jsonLd, canonicalUrl]);
+  }, [title, description, jsonLd, canonicalUrl, robots]);
 }
