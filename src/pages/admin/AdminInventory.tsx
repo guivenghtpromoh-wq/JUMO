@@ -9,7 +9,7 @@ import {
   listProducts,
   listProductVariants,
 } from '../../services/firestoreService.ts';
-import { Button, Input, Modal, Select, useToast } from '../../components/ui/Primitives.tsx';
+import { Button, Input, Modal, Select, Skeleton, useToast } from '../../components/ui/Primitives.tsx';
 import type { InventoryMovement, InventoryReason, ProductVariant } from '../../types/index.ts';
 
 interface StockRow {
@@ -39,10 +39,12 @@ export const AdminInventory: React.FC = () => {
   const [reason, setReason] = useState<InventoryReason>('restock');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useSeo({ title: 'Stocks & Lots Admin — JUMO', description: 'Gestion des stocks, seuils d’alerte et mouvements.' });
 
   const load = async () => {
+    setLoading(true);
     try {
       const [prods, movs] = await Promise.all([listProducts(true, 150), listInventoryMovements(60)]);
       const allRows: StockRow[] = [];
@@ -63,6 +65,8 @@ export const AdminInventory: React.FC = () => {
       setMovements(movs);
     } catch {
       toast.push('Erreur de chargement des stocks.', 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -116,13 +120,13 @@ export const AdminInventory: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Unités en stock</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-white">{totalUnits.toLocaleString('fr-HT')}</p></div>
-        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes à surveiller</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E5B64A]">{lowStockCount}</p></div>
-        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes épuisées</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E35D5B]">{outOfStockCount}</p></div>
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Unités en stock</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-white">{loading ? '…' : totalUnits.toLocaleString('fr-HT')}</p></div>
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes à surveiller</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E5B64A]">{loading ? '…' : lowStockCount}</p></div>
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes épuisées</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E35D5B]">{loading ? '…' : outOfStockCount}</p></div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:hidden">
-        {rows.map((row) => {
+        {loading ? <Skeleton className="h-28 rounded-2xl" /> : rows.map((row) => {
           const low = row.variant.stockQuantity <= row.variant.lowStockThreshold;
           return (
             <article key={row.variant.id} className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4">
@@ -145,7 +149,7 @@ export const AdminInventory: React.FC = () => {
             </article>
           );
         })}
-        {rows.length === 0 && <p className="rounded-xl border border-[#343A40] bg-[#191D21] p-6 text-center text-sm text-[#8E989F]">Aucune variante enregistrée.</p>}
+        {!loading && rows.length === 0 && <p className="rounded-xl border border-[#343A40] bg-[#191D21] p-6 text-center text-sm text-[#8E989F]">Aucune variante enregistrée.</p>}
       </div>
 
       <div className="hidden overflow-x-auto rounded-lg border border-[#343A40] bg-[#202429] md:block">
@@ -161,7 +165,8 @@ export const AdminInventory: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {loading && <tr><td colSpan={6} className="py-8 text-center text-sm text-[#8E989F]">Chargement des variantes…</td></tr>}
+            {!loading && rows.map((r) => {
               const low = r.variant.stockQuantity <= r.variant.lowStockThreshold;
               return (
                 <tr key={r.variant.id} className="border-b border-[#343A40]/60 last:border-b-0">
@@ -189,7 +194,9 @@ export const AdminInventory: React.FC = () => {
 
       <section className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4 sm:p-6 space-y-4">
         <h2 className="text-base font-bold text-[#F5F5F5]">Historique des mouvements</h2>
-        {movements.length === 0 ? (
+        {loading ? (
+          <p className="text-sm text-[#8E989F]">Chargement de l’historique…</p>
+        ) : movements.length === 0 ? (
           <p className="text-sm text-[#A5ABB0]">Aucun mouvement enregistré pour le moment.</p>
         ) : (
           <div className="space-y-2 md:hidden">
