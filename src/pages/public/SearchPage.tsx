@@ -76,6 +76,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
       return categories.slice(0, 5).map((c) => c.name);
     }
     const matches = products
+      .filter((p) => p.status === 'published')
       .filter((p) => p.name.toLowerCase().includes(q) || (p.brandName || '').toLowerCase().includes(q))
       .slice(0, 5)
       .map((p) => p.name);
