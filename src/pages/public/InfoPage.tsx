@@ -45,7 +45,7 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
   },
   livraison: {
     title: 'Livraison',
-    subtitle: 'Frais et délais affichés clairement avant validation finale.',
+    subtitle: 'Les modalités sont à convenir directement avec le vendeur.',
     sections: [
       {
         h: 'Modalités de livraison',
@@ -73,7 +73,7 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
   },
   cgv: {
     title: 'Conditions générales de vente',
-    subtitle: 'Cadre applicable aux commandes passées sur la boutique JUMO.',
+    subtitle: 'Informations sur le fonctionnement du catalogue JUMO.',
     sections: [
       {
         h: 'Prix affichés',
