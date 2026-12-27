@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 
+const ADMIN_EMAIL = "guivenghtpromo@gmail.com";
 const BUCKET = "jumo-product-media";
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime"]);
@@ -13,7 +14,7 @@ async function verifyAdmin(request:Request):Promise<boolean>{
  if(!token||!url||!anon)return false;
  const client=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
  const [{data,error},{data:claimsData,error:claimsError}]=await Promise.all([client.auth.getUser(token),client.auth.getClaims(token)]);
- return !error&&!claimsError&&data.user?.app_metadata?.role==="admin"&&Boolean(data.user.email_confirmed_at)&&claimsData.claims?.aal==="aal2";
+ return !error&&!claimsError&&data.user?.email?.toLowerCase()===ADMIN_EMAIL&&Boolean(data.user.email_confirmed_at)&&claimsData.claims?.aal==="aal2";
 }
 function validSignature(type:string,b:Uint8Array):boolean{
  if(type==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255;
