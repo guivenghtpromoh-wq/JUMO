@@ -82,6 +82,9 @@ export function buildSitemapXml(products: ProductSeoRecord[], origin = CANONICAL
   const staticPaths = [
     ['/', 'daily', '1.0'],
     ['/catalogue', 'daily', '0.9'],
+    ['/infos/nutrition-sportive', 'monthly', '0.7'],
+    ['/infos/equipement-sportif', 'monthly', '0.7'],
+    ['/infos/acheter-articles-sport-haiti', 'monthly', '0.7'],
     ['/infos/a-propos', 'monthly', '0.6'],
     ['/infos/faq', 'monthly', '0.6'],
     ['/infos/livraison', 'monthly', '0.5'],
