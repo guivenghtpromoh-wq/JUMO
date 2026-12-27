@@ -8,7 +8,7 @@ import {
   listInventoryMovements,
   listProducts,
   listProductVariants,
-} from '../../services/firestoreService.ts';
+} from '../../services/supabaseService.ts';
 import { Button, Input, Modal, Select, Skeleton, useToast } from '../../components/ui/Primitives.tsx';
 import type { InventoryMovement, InventoryReason, ProductVariant } from '../../types/index.ts';
 
@@ -28,7 +28,7 @@ const MOVEMENT_LABELS: Record<InventoryReason, string> = {
 };
 
 export const AdminInventory: React.FC = () => {
-  const { firebaseUser } = useAuth();
+  const { supabaseUser } = useAuth();
   const { language, refreshCatalog } = useStore();
   const toast = useToast();
 
@@ -80,7 +80,7 @@ export const AdminInventory: React.FC = () => {
 
   const handleAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selected || !firebaseUser) return;
+    if (!selected || !supabaseUser) return;
     const d = Math.round(Number(delta));
     if (!Number.isFinite(d) || d === 0) {
       toast.push('Indiquez une quantité non nulle (positive ou négative).', 'error');
@@ -96,7 +96,7 @@ export const AdminInventory: React.FC = () => {
         delta: d,
         reason,
         note: note.trim() || undefined,
-        actorUid: firebaseUser.uid,
+        actorUid: supabaseUser.uid,
       });
       setSelected(null);
       setDelta('');
