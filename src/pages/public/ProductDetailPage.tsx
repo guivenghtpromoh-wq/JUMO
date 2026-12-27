@@ -109,7 +109,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
               {images.map((image, index) => (
                 <button key={image.id} type="button" onClick={() => setSelected(index)} aria-label={`Afficher la photo ${index + 1}`} aria-pressed={selected === index}
                   className={`h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl border-2 transition-colors sm:h-20 sm:w-20 ${selected === index ? 'border-[#C8FF3D]' : 'border-white/10 hover:border-white/40'}`}>
-                  <ImageWithFallback src={image.url} alt={image.alt || product.name} className="h-full w-full object-cover" />
+                  <ImageWithFallback src={image.url} alt={image.alt || product.name} className="h-full w-full bg-[#14171A] object-contain p-1" />
                 </button>
               ))}
             </div>
