@@ -101,6 +101,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
           <SearchIcon size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A5ABB0]" />
           <Input
             value={term}
+            aria-label="Rechercher dans le catalogue JUMO"
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Nom, marque, catégorie ou saveur..."
             className="pl-11 pr-10"
@@ -161,6 +162,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
         <div className="flex flex-wrap items-center gap-2 mb-6">
           <button
             type="button"
+            aria-pressed={cat === ''}
             onClick={() => setCat('')}
             className={`px-3.5 py-2 rounded-md text-xs font-medium cursor-pointer ${
               cat === '' ? 'bg-[#C8FF3D] text-[#101214]' : 'bg-[#202429] text-[#A5ABB0] hover:text-[#F5F5F5]'
@@ -172,6 +174,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
             <button
               key={c.id}
               type="button"
+              aria-pressed={cat === c.id}
               onClick={() => setCat(c.id)}
               className={`px-3.5 py-2 rounded-md text-xs font-medium cursor-pointer ${
                 cat === c.id ? 'bg-[#C8FF3D] text-[#101214]' : 'bg-[#202429] text-[#A5ABB0] hover:text-[#F5F5F5]'
