@@ -125,13 +125,16 @@ Deno.serve(async (request: Request) => {
     return respond({ error: "Accès administrateur refusé. Reconnectez-vous avec le compte autorisé." }, 401);
   }
 
-  let storage;
+  let storageClient: ReturnType<typeof getStorageClient> | null = null;
   try {
-    storage = getStorageClient().storage.from(BUCKET);
+    storageClient = getStorageClient();
   } catch (error) {
     console.error("Supabase storage client configuration error:", error);
+  }
+  if (!storageClient) {
     return respond({ error: "Le stockage Supabase n’est pas correctement configuré." }, 503);
   }
+  const storage = storageClient.storage.from(BUCKET);
 
   if (request.method === "POST") {
     let form: FormData;
