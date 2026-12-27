@@ -155,8 +155,8 @@ export const AdminInventory: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Unités en stock</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-white">{loading ? '…' : totalUnits.toLocaleString('fr-HT')}</p></div>
-        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes à surveiller</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E5B64A]">{loading ? '…' : lowStockCount}</p></div>
-        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes épuisées</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E35D5B]">{loading ? '…' : outOfStockCount}</p></div>
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Articles à surveiller</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E5B64A]">{loading ? '…' : lowStockCount}</p></div>
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Articles épuisés</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E35D5B]">{loading ? '…' : outOfStockCount}</p></div>
       </div>
 
       {standaloneProducts.length > 0 && (
@@ -264,7 +264,7 @@ export const AdminInventory: React.FC = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-white">{movement.productName || movement.productId}</p>
-                    <p className="mt-1 text-[11px] text-[#8E989F]">{movement.sku} · {formatDate(movement.createdAt, language, true)}</p>
+                    <p className="mt-1 text-[11px] text-[#8E989F]">{movement.sku || 'Stock global'} · {formatDate(movement.createdAt, language, true)}</p>
                   </div>
                   <span className={`shrink-0 text-sm font-bold tabular-nums ${movement.delta >= 0 ? 'text-[#4BBF83]' : 'text-[#E35D5B]'}`}>
                     {movement.delta >= 0 ? `+${movement.delta}` : movement.delta}
@@ -292,7 +292,7 @@ export const AdminInventory: React.FC = () => {
                 {movements.map((movement) => (
                   <tr key={movement.id} className="border-b border-[#343A40]/50 last:border-b-0">
                     <td className="py-2.5 pr-3 text-[#A5ABB0] tabular-nums">{formatDate(movement.createdAt, language, true)}</td>
-                    <td className="py-2.5 px-3 text-[#F5F5F5]">{movement.productName || movement.productId} ({movement.sku})</td>
+                    <td className="py-2.5 px-3 text-[#F5F5F5]">{movement.productName || movement.productId} ({movement.sku || 'stock global'})</td>
                     <td className="py-2.5 px-3 text-[#A5ABB0]">{MOVEMENT_LABELS[movement.reason]}</td>
                     <td className={`py-2.5 px-3 text-right font-bold tabular-nums ${movement.delta >= 0 ? 'text-[#38B879]' : 'text-[#E35D5B]'}`}>
                       {movement.delta >= 0 ? `+${movement.delta}` : movement.delta}
