@@ -67,24 +67,27 @@ export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement> & Field
   id,
   className = '',
   ...rest
-}) => (
-  <div className="flex flex-col gap-1.5">
-    {label && (
-      <label htmlFor={id} className="text-xs font-medium text-[#A5ABB0]">
-        {label}
-      </label>
-    )}
-    <input
-      id={id}
-      className={`h-12 w-full rounded-md bg-[#101214] border ${
-        error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
-      } px-3.5 text-sm text-[#F5F5F5] placeholder:text-[#6E767E] outline-none transition-colors ${className}`}
-      {...rest}
-    />
-    {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
-    {!error && hint && <p className="text-xs text-[#A5ABB0]">{hint}</p>}
-  </div>
-);
+}) => {
+  const fieldId = id || React.useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      {label && (
+        <label htmlFor={fieldId} className="text-xs font-medium text-[#A5ABB0]">
+          {label}
+        </label>
+      )}
+      <input
+        id={fieldId}
+        className={`h-12 w-full rounded-md bg-[#101214] border ${
+          error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
+        } px-3.5 text-sm text-[#F5F5F5] placeholder:text-[#6E767E] outline-none transition-colors ${className}`}
+        {...rest}
+      />
+      {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
+      {!error && hint && <p className="text-xs text-[#A5ABB0]">{hint}</p>}
+    </div>
+  );
+};
 
 export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement> & FieldProps> = ({
   label,
@@ -93,25 +96,28 @@ export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement> & Fi
   className = '',
   children,
   ...rest
-}) => (
-  <div className="flex flex-col gap-1.5">
-    {label && (
-      <label htmlFor={id} className="text-xs font-medium text-[#A5ABB0]">
-        {label}
-      </label>
-    )}
-    <select
-      id={id}
-      className={`h-12 w-full rounded-md bg-[#101214] border ${
-        error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
-      } px-3.5 text-sm text-[#F5F5F5] outline-none transition-colors ${className}`}
-      {...rest}
-    >
-      {children}
-    </select>
-    {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
-  </div>
-);
+}) => {
+  const fieldId = id || React.useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      {label && (
+        <label htmlFor={fieldId} className="text-xs font-medium text-[#A5ABB0]">
+          {label}
+        </label>
+      )}
+      <select
+        id={fieldId}
+        className={`h-12 w-full rounded-md bg-[#101214] border ${
+          error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
+        } px-3.5 text-sm text-[#F5F5F5] outline-none transition-colors ${className}`}
+        {...rest}
+      >
+        {children}
+      </select>
+      {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
+    </div>
+  );
+};
 
 export const Textarea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps> = ({
   label,
@@ -119,23 +125,26 @@ export const Textarea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement
   id,
   className = '',
   ...rest
-}) => (
-  <div className="flex flex-col gap-1.5">
-    {label && (
-      <label htmlFor={id} className="text-xs font-medium text-[#A5ABB0]">
-        {label}
-      </label>
-    )}
-    <textarea
-      id={id}
-      className={`min-h-28 w-full rounded-md bg-[#101214] border ${
-        error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
-      } px-3.5 py-3 text-sm text-[#F5F5F5] placeholder:text-[#6E767E] outline-none transition-colors ${className}`}
-      {...rest}
-    />
-    {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
-  </div>
-);
+}) => {
+  const fieldId = id || React.useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      {label && (
+        <label htmlFor={fieldId} className="text-xs font-medium text-[#A5ABB0]">
+          {label}
+        </label>
+      )}
+      <textarea
+        id={fieldId}
+        className={`min-h-28 w-full rounded-md bg-[#101214] border ${
+          error ? 'border-[#E35D5B]' : 'border-[#343A40] focus:border-[#C8FF3D]'
+        } px-3.5 py-3 text-sm text-[#F5F5F5] placeholder:text-[#6E767E] outline-none transition-colors ${className}`}
+        {...rest}
+      />
+      {error && <p className="text-xs text-[#E35D5B]">{error}</p>}
+    </div>
+  );
+};
 
 // ---------- Image With Fallback ----------
 interface ImageWithFallbackProps {
