@@ -46,9 +46,6 @@ export const AdminProducts: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
-  const selectableCategories = categories.filter((category) => category.isActive || category.id === form.categoryId);
-  const selectableBrands = brands.filter((brand) => brand.isActive || brand.id === form.brandId);
-
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [saving, setSaving] = useState(false);
@@ -80,6 +77,9 @@ export const AdminProducts: React.FC = () => {
     isBestSeller: false,
     isNewArrival: false,
   });
+
+  const selectableCategories = categories.filter((category) => category.isActive || category.id === form.categoryId);
+  const selectableBrands = brands.filter((brand) => brand.isActive || brand.id === form.brandId);
 
   // Variants & Media modal
   const [manageProd, setManageProd] = useState<Product | null>(null);
