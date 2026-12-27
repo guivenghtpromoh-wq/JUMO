@@ -88,7 +88,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
     <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
       <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#C8FF3D]">Catalogue JUMO</p>
       <h1 className="mt-3 text-3xl font-extrabold text-white">Produit introuvable</h1>
-      <p className="mt-3 text-sm leading-6 text-[#A5ABB0]">Ce produit n'est plus disponible dans le catalogue public.</p>
+      <p className="mt-3 text-sm leading-6 text-[#A5ABB0]">Cet article n'est plus disponible dans le catalogue public.</p>
       <Button className="mt-6" onClick={() => navigate('/catalogue')}>Retour aux produits</Button>
     </div>
   );
@@ -170,7 +170,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
             <p className="mt-3 whitespace-pre-line text-sm leading-7 text-[#A5ABB0]">{product.description || 'Aucune description supplémentaire pour le moment.'}</p>
           </div>
 
-          {(product.proteinGramsPerServing > 0 || product.servingSizeGrams > 0 || product.caloriesPerServing || product.carbsGramsPerServing || product.fatGramsPerServing || product.sugarGramsPerServing || product.bcaaGramsPerServing) && (
+          {(product.productType === 'nutrition' && (product.proteinGramsPerServing > 0 || product.servingSizeGrams > 0 || product.caloriesPerServing || product.carbsGramsPerServing || product.fatGramsPerServing || product.sugarGramsPerServing || product.bcaaGramsPerServing)) && (
             <section className="mt-7" aria-labelledby="nutrition-title">
               <h2 id="nutrition-title" className="text-sm font-bold text-white">Informations nutritionnelles</h2>
               <p className="mt-1 text-xs text-[#7F8991]">Valeurs par portion, selon les informations fournies pour ce produit.</p>
@@ -195,7 +195,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
 
           {(product.formats?.length || product.flavors?.length) && (
             <section className="mt-7 space-y-4">
-              <h2 className="text-sm font-bold text-white">Formats et saveurs</h2>
+              <h2 className="text-sm font-bold text-white">Tailles, pointures, formats et options</h2>
               {product.formats && product.formats.length > 0 && <div><p className="mb-2 text-xs text-[#8E989F]">Formats</p><div className="flex flex-wrap gap-2">{product.formats.map((format) => <span key={format} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-[#D9DEE1]">{format}</span>)}</div></div>}
               {product.flavors && product.flavors.length > 0 && <div><p className="mb-2 text-xs text-[#8E989F]">Saveurs</p><div className="flex flex-wrap gap-2">{product.flavors.map((flavor) => <span key={flavor} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-[#D9DEE1]">{flavor}</span>)}</div></div>}
             </section>
