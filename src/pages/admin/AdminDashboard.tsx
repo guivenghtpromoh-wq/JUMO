@@ -26,9 +26,8 @@ const STATUS_COLORS: Record<string, string> = { Publiés: '#C8FF3D', Brouillons:
 
 function timestampValue(value: Product['createdAt']): number {
   if (!value) return 0;
-  if (typeof value.toMillis === 'function') return value.toMillis();
-  if (typeof value.toDate === 'function') return value.toDate().getTime();
-  return 0;
+  const timestamp = new Date(value).getTime();
+  return Number.isFinite(timestamp) ? timestamp : 0;
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
@@ -126,7 +125,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
     { label: 'Produits au catalogue', value: stats.total, note: 'Produits chargés, tous statuts' },
     { label: 'Produits publiés', value: stats.published, note: 'Visibles sur le site public' },
     { label: 'À compléter', value: stats.drafts, note: 'Brouillons à vérifier' },
-    { label: 'Stock déclaré', value: stats.totalStock, note: 'Unités selon les variantes' },
+    { label: 'Stock déclaré', value: stats.totalStock, note: 'Unités déclarées sur les fiches produits' },
   ];
 
   return (
