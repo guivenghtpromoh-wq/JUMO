@@ -19,6 +19,33 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
       { h: 'Des informations produit claires', p: 'Les détails varient selon le type de produit. Les informations nutritionnelles sont affichées pour les produits concernés ; les tailles, pointures, options et caractéristiques sont présentées lorsqu’elles sont disponibles. Pour toute précision, contactez directement le vendeur.' },
     ],
   },
+  'nutrition-sportive': {
+    title: 'Nutrition sportive : protéines et compléments',
+    subtitle: 'Comprendre les produits de nutrition sportive proposés au catalogue JUMO.',
+    sections: [
+      { h: 'Choisir un produit de nutrition sportive', p: 'La nutrition sportive regroupe différentes catégories de produits destinés à accompagner les habitudes alimentaires et les objectifs d’entraînement. Selon les références disponibles, le catalogue JUMO peut présenter des protéines en poudre, des shakers et d’autres accessoires liés à la préparation et à la consommation de boissons sportives. Consultez chaque fiche pour vérifier la composition, le format, les informations nutritionnelles et le prix affiché.' },
+      { h: 'Lire les informations avant de choisir', p: 'Les besoins varient selon les personnes et les pratiques sportives. Vérifiez toujours l’étiquette du fabricant, les ingrédients, les allergènes, les portions recommandées et les précautions d’emploi. Un complément alimentaire ne remplace pas une alimentation variée. En cas de doute lié à votre situation personnelle, demandez conseil à un professionnel de santé qualifié.' },
+      { h: 'Consulter les références disponibles en Haïti', p: 'Le catalogue JUMO permet de consulter les produits publiés, leurs photos et leurs prix en gourdes haïtiennes (HTG). La disponibilité et les détails de chaque référence sont à confirmer directement auprès du vendeur via WhatsApp.' },
+    ],
+  },
+  'equipement-sportif': {
+    title: 'Équipements et accessoires de sport',
+    subtitle: 'Découvrez les accessoires utiles à la pratique sportive et à l’entraînement.',
+    sections: [
+      { h: 'Accessoires pour l’entraînement', p: 'Les accessoires de sport répondent à des usages variés : shakers pour transporter une boisson, gants pour certaines activités, et autres articles utiles à la pratique. Consultez les photos et les caractéristiques de chaque produit afin de vérifier qu’il correspond à votre activité.' },
+      { h: 'Vêtements et chaussures de sport', p: 'Le choix d’un vêtement ou d’une chaussure dépend notamment de l’activité, de la coupe, de la matière et de la pointure. Lorsque ces informations sont disponibles, elles figurent sur la fiche produit. Confirmez la taille, la pointure, le prix et la disponibilité auprès du vendeur avant de vous déplacer ou de conclure un achat.' },
+      { h: 'Catalogue sportif JUMO', p: 'JUMO rassemble dans un même catalogue des articles de nutrition sportive, des accessoires, des vêtements, des chaussures et des équipements. Les prix sont affichés en gourdes haïtiennes (HTG) et les demandes sont traitées directement avec le vendeur sur WhatsApp.' },
+    ],
+  },
+  'acheter-articles-sport-haiti': {
+    title: 'Trouver des articles de sport en Haïti',
+    subtitle: 'Consultez un catalogue en ligne de produits sportifs avec prix en gourdes haïtiennes.',
+    sections: [
+      { h: 'Un catalogue sportif accessible en ligne', p: 'Vous recherchez des articles de sport en Haïti, des accessoires d’entraînement, des vêtements sportifs, des chaussures ou des produits de nutrition sportive ? Le catalogue JUMO présente les références publiées avec leurs photos, leurs informations disponibles et leurs prix en HTG.' },
+      { h: 'Contacter directement le vendeur', p: 'JUMO fonctionne comme un catalogue de présentation : il n’y a ni panier ni paiement en ligne. Pour vérifier le stock, demander une précision ou convenir des modalités d’achat et de livraison, contactez directement le vendeur sur WhatsApp.' },
+      { h: 'Vérifier les informations du produit', p: 'Les références et leur disponibilité peuvent évoluer. Consultez la fiche produit la plus récente et demandez confirmation au vendeur avant tout achat.' },
+    ],
+  },
   faq: {
     title: 'Questions fréquentes',
     subtitle: 'Les informations essentielles pour parcourir le catalogue JUMO.',
@@ -84,7 +111,7 @@ export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
 
   useSeo({
     title: `${isContact ? 'Contact' : isKnownPage ? content.title : 'Page introuvable'} — JUMO`,
-    description: isContact ? 'Contactez directement le vendeur JUMO sur WhatsApp.' : isKnownPage ? content.subtitle : 'Cette page ne fait pas partie des informations publiques JUMO.',
+    description: isContact ? 'Contactez directement le vendeur JUMO sur WhatsApp.' : isKnownPage ? `${content.subtitle} Catalogue sportif en Haïti, prix en gourdes haïtiennes (HTG) et contact direct.` : 'Cette page ne fait pas partie des informations publiques JUMO.',
     canonicalUrl: isKnownPage ? `https://jumo-vitrine.pages.dev/infos/${encodeURIComponent(slug)}` : 'https://jumo-vitrine.pages.dev/',
     robots: isKnownPage ? 'index, follow' : 'noindex, follow',
   });
