@@ -1,5 +1,5 @@
-project_id = "ljlfxnffrdpgmxxttpch"
+project_id = "slvwmgsoyrzdijcvwvhw"
 
-# The function validates Firebase ID tokens itself before any storage operation.
+# The current handler validates the existing Firebase ID token itself.
 [functions.jumo-media]
 verify_jwt = false
