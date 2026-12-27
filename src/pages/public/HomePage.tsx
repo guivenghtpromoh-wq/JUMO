@@ -8,7 +8,7 @@ import { Button, ImageWithFallback, Skeleton } from '../../components/ui/Primiti
 interface HomePageProps { navigate: (to: string) => void; }
 
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
-  const { categories, products, loadingCatalog } = useStore();
+  const { categories, products, loadingCatalog, catalogError, refreshCatalog } = useStore();
   const availableProducts = products.filter((product) => product.status === 'published');
   const featured = availableProducts.filter((product) => product.isFeatured).slice(0, 4);
   const displayProducts = featured.length ? featured : availableProducts.slice(0, 4);
@@ -30,7 +30,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             <p className="mb-5 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#C8FF3D]">
               <span className="h-px w-8 bg-[#C8FF3D]" /> Fuel Your Potential
             </p>
-            <h1 className="max-w-[650px] text-5xl font-extrabold leading-[0.98] tracking-[-0.055em] text-white sm:text-6xl lg:text-[76px]">
+            <h1 className="max-w-[650px] text-[clamp(2.45rem,8.5vw,4.75rem)] font-extrabold leading-[0.98] tracking-[-0.055em] text-white sm:text-6xl lg:text-[76px]">
               Découvrez les produits qui vous <span className="text-[#C8FF3D]">font avancer.</span>
             </h1>
             <p className="mt-7 max-w-xl text-base leading-7 text-[#A5ABB0] sm:text-lg">
@@ -51,7 +51,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 <ImageWithFallback
                   src={presentationProduct.primaryImageUrl}
                   alt={presentationProduct.name}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain p-7 sm:p-10"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_42%,rgba(200,255,61,0.12),transparent_48%),linear-gradient(145deg,#202429,#101214)]">
@@ -95,8 +95,9 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
           <div className="mb-8 flex items-end justify-between gap-4"><div><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#C8FF3D]">À découvrir</p><h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Notre sélection</h2></div><button onClick={() => navigate('/catalogue')} className="text-sm font-bold text-[#C8FF3D] hover:underline">Voir le catalogue →</button></div>
           {loadingCatalog ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0,1,2,3].map((item) => <Skeleton key={item} className="h-[390px]" />)}</div> :
+            catalogError ? <div className="rounded-2xl border border-[#E35D5B]/30 bg-[#E35D5B]/[0.06] p-8 text-center"><p className="text-sm text-[#F5F5F5]">{catalogError}</p><Button variant="secondary" className="mt-4" onClick={() => void refreshCatalog()}>Réessayer</Button></div> :
             displayProducts.length ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{displayProducts.map((product) => <ProductCard key={product.id} product={product} onOpen={(slug) => navigate(`/produit/${slug}`)} />)}</div> :
-            <div className="rounded-2xl border border-white/10 bg-[#191D21] p-10 text-center"><h3 className="text-lg font-bold text-white">Le catalogue arrive bientôt</h3><p className="mt-2 text-sm text-[#929BA3]">Les produits seront affichés ici dès leur publication.</p></div>}
+            <div className="rounded-2xl border border-white/10 bg-[#191D21] p-8 text-center sm:p-10"><h3 className="text-lg font-bold text-white">Le catalogue arrive bientôt</h3><p className="mt-2 text-sm text-[#929BA3]">Les produits seront affichés ici dès leur publication.</p></div>}
         </div>
       </section>
 
