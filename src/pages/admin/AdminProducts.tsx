@@ -280,6 +280,7 @@ export const AdminProducts: React.FC = () => {
           sizeBytes: uploaded.sizeBytes,
           sortOrder: 0,
         });
+        mediaSaved = true;
         const productWithImage: Product = { ...savedProduct, primaryImageUrl: uploaded.url };
         await saveProduct(id, productWithImage, false);
         setEditing(productWithImage);
@@ -339,6 +340,7 @@ export const AdminProducts: React.FC = () => {
   };
 
   const handleDelete = async (p: Product) => {
+    if (!window.confirm(`Supprimer définitivement « ${p.name} » et ses médias associés ?`)) return;
     try {
       const media = await listProductMedia(p.id);
       const uploadedMedia = media.filter((item) =>
