@@ -372,7 +372,7 @@ export const AdminProducts: React.FC = () => {
     if (!file || !manageProd) return;
     setUploadPct(0);
     try {
-      const res = await uploadMediaWithProgress(file, setUploadPct);
+      const res = await uploadMediaWithProgress(file, manageProd.id, setUploadPct);
       await addProductMedia(manageProd.id, {
         kind: res.kind,
         url: res.url,
