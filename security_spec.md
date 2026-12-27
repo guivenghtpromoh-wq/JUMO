@@ -1,25 +1,46 @@
-# JUMO — Security Specification (Phase 0)
+# JUMO — Supabase Security Specification
 
-## 1. Data Invariants
-1. **Admin Privilege Isolation**: Only verified owner email `guivenghtpromo@gmail.com` (`email_verified == true`) or UIDs present in `/admins/{uid}` possess admin privileges. Clients can never write to `/admins`.
-2. **Self-Assigned Role Prevention**: Users creating `/users/{uid}` must have `role == 'customer'` and `accountStatus == 'active'`; role escalation via profile update is denied.
-3. **PII Separation**: Email, phone, and shipping addresses live in `/users/{uid}/private/info` and `/users/{uid}/addresses/{addressId}` — readable exclusively by the owning UID or admin.
-4. **Order Integrity**: Clients creating an order must set `userId == request.auth.uid`, `status == 'pending_payment'` (or `'pending'`), and `paymentStatus == 'unpaid'`. Clients can never set `paymentStatus == 'paid'` or change order totals after creation.
-5. **Immutable Audit Trails**: `/inventoryMovements`, `/orders/{orderId}/history`, and `/auditLogs` cannot be modified or deleted by clients.
-6. **Review Moderation**: Customer-submitted reviews always start with `approved == false` until approved by an admin.
-7. **Temporal Integrity**: All `createdAt` and `updatedAt` timestamps on write must equal `request.time`.
-8. **Size & ID Poisoning Guards**: Every document ID matches `^[a-zA-Z0-9_\-]+$` (`<= 128` chars), and every string/array field enforces strict upper bounds.
+## 1. Single backend
+- Supabase is the only application data and identity provider.
+- Supabase Auth handles the private administrator session through a verified email magic link.
+- Supabase Postgres stores catalogue, variants, inventory, settings, contact messages and audit events.
+- Supabase Storage stores product images and videos in the `jumo-product-media` bucket.
+- No Firebase, Firestore, Firebase Storage, Filebase, or client-side privileged key is used.
 
-## 2. The Dirty Dozen Adversarial Payloads
-1. **Privilege Escalation on Signup**: `POST /users/{uid}` with `role: "admin"`. Expected: `PERMISSION_DENIED`.
-2. **Email Spoofing Admin**: Auth token with `email: "guivenghtpromo@gmail.com", email_verified: false` reading `/orders`. Expected: `PERMISSION_DENIED`.
-3. **Forged Paid Order**: `POST /orders/{id}` with `paymentStatus: "paid", status: "paid"`. Expected: `PERMISSION_DENIED`.
-4. **Shadow Ghost Field**: `POST /products/{id}` or `/users/{uid}` with extra field `isVerified: true`. Expected: `PERMISSION_DENIED`.
-5. **ID Poisoning**: `PUT /users/{1500_char_id}` or path with invalid characters. Expected: `PERMISSION_DENIED`.
-6. **Cross-User PII Read**: Customer A attempting `GET /users/{customerB}/private/info`. Expected: `PERMISSION_DENIED`.
-7. **Cross-User Order Scrape**: Customer A calling `LIST /orders` without `userId == customerA`. Expected: `PERMISSION_DENIED`.
-8. **Self-Approving Review**: Customer submitting `/reviews/{id}` with `approved: true`. Expected: `PERMISSION_DENIED`.
-9. **Audit Log Tampering**: Admin or user attempting `DELETE /auditLogs/{id}` or `UPDATE /inventoryMovements/{id}`. Expected: `PERMISSION_DENIED`.
-10. **Forged Client Timestamp**: `POST /orders/{id}` with backdated `createdAt` (`!= request.time`). Expected: `PERMISSION_DENIED`.
-11. **Value Poisoning on Update**: Updating `/users/{uid}` `displayName` to a boolean or 20KB string. Expected: `PERMISSION_DENIED`.
-12. **Draft Product Leak**: Unauthenticated visitor attempting `GET /products/{draftProductId}`. Expected: `PERMISSION_DENIED`.
+## 2. Administrator identity
+- The only authorized administrator email is `guivenghtpromo@gmail.com`.
+- The application sends a Supabase Auth magic link only for this fixed address.
+- RLS evaluates the signed Supabase JWT email through `public.jumo_is_admin()`.
+- Media Edge Function independently validates the bearer token with `supabase.auth.getUser(token)`, then checks the same email and a confirmed email timestamp.
+- The Supabase secret/service-role key is restricted to the Edge Function environment. It must never be bundled into the browser application.
+- Public account registration and customer account workflows are not part of the storefront.
+
+## 3. Database access
+- RLS is enabled on all nine public tables: `categories`, `brands`, `products`, `product_variants`, `product_media`, `inventory_movements`, `store_settings`, `contact_messages`, and `audit_logs`.
+- Visitors can read active categories and brands, published products, their variants and media, and public store settings.
+- Only the authorized administrator can create, update, or delete catalogue, inventory, settings, and audit data.
+- Visitors can insert contact messages only with status `new`; reading and managing messages is administrator-only.
+- Draft and archived products are not visible to visitors.
+- Stock changes use the `jumo_adjust_variant_stock` SQL function, which checks the admin identity, locks the variant row, prevents negative stock, writes an inventory movement, and updates the product stock total atomically.
+
+## 4. Product media
+- The `jumo-product-media` bucket is public-read and limited to 50 MiB per object.
+- Accepted formats: JPEG, PNG, WebP, GIF, MP4, WebM and QuickTime.
+- Upload and deletion are mediated by the `jumo-media` Edge Function.
+- The function verifies the Supabase Auth user, validates file type and signature, checks size and product path, and uses a server-only secret for Storage writes.
+- No browser-side upload or delete policy grants public write access.
+
+## 5. Data integrity
+- Product and variant IDs are sanitized before database operations.
+- Product deletion cascades to its variants, media metadata and inventory history.
+- Storage objects are removed through the Edge Function when media or products are deleted.
+- No fictitious products, brands, or categories are seeded.
+- Store defaults are HTG, French, and the configured JUMO WhatsApp contact.
+- Production data is never replaced by demo or seed catalogue data.
+
+## 6. Release validation
+- Run dependency installation, TypeScript checks and production build.
+- Verify public catalogue reads and administrator-only writes.
+- Verify upload, public retrieval and deletion of an image and video.
+- Verify negative stock changes are rejected and successful changes are audited.
+- Check Supabase security, performance and health advisors before production deployment.
