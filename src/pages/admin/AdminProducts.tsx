@@ -236,6 +236,7 @@ export const AdminProducts: React.FC = () => {
     }
 
     setSaving(true);
+    let productSaved = false;
     try {
       const cat = categories.find((c) => c.id === parsed.data.categoryId);
       const br = brands.find((b) => b.id === parsed.data.brandId);
@@ -254,6 +255,7 @@ export const AdminProducts: React.FC = () => {
         },
         !editing,
       );
+      productSaved = true;
       if (coverImageFile) {
         const uploaded = await uploadMediaWithProgress(coverImageFile, id, setUploadPct);
         if (uploaded.kind !== 'image') throw new Error('Le fichier sélectionné doit être une image.');
@@ -282,8 +284,14 @@ export const AdminProducts: React.FC = () => {
       await Promise.all([load(), refreshCatalog()]);
       toast.push(editing ? 'Produit mis à jour.' : 'Produit créé.', 'success');
     } catch (err) {
-      console.error(err);
-      toast.push('Erreur lors de la sauvegarde du produit.', 'error');
+      console.error('Product save/upload failed:', err);
+      const reason = err instanceof Error ? err.message : 'Erreur inconnue.';
+      toast.push(
+        productSaved
+          ? `Produit enregistré, mais la photo n'a pas été ajoutée : ${reason}`
+          : `Impossible d'enregistrer le produit : ${reason}`,
+        'error',
+      );
     } finally {
       setSaving(false);
     }
