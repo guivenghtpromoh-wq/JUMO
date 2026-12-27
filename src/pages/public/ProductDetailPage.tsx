@@ -10,7 +10,7 @@ import type { Product, ProductMedia } from '../../types/index.ts';
 interface ProductDetailPageProps { slug: string; navigate: (to: string) => void; }
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navigate }) => {
   const { currency, language, products, settings } = useStore();
-  const sellerWhatsApp = (settings.whatsappPhone || '50955362378').replace(/\\D/g, '') || '50955362378';
+  const sellerWhatsApp = (settings.whatsappPhone || '50955362378').replace(/\D/g, '') || '50955362378';
   const [product, setProduct] = useState<Product | null>(null);
   const [media, setMedia] = useState<ProductMedia[]>([]);
   const [selected, setSelected] = useState(0);
