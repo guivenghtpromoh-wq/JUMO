@@ -56,6 +56,18 @@ export const AdminProducts: React.FC = () => {
   const [editing, setEditing] = useState<Product | null>(null);
   const [saving, setSaving] = useState(false);
   const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!coverImageFile) {
+      setCoverPreviewUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(coverImageFile);
+    setCoverPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [coverImageFile]);
+
 
   const [form, setForm] = useState({
     name: '',
@@ -657,7 +669,7 @@ export const AdminProducts: React.FC = () => {
             </div>
             {coverImageFile ? (
               <div className="flex items-center gap-3">
-                <img src={URL.createObjectURL(coverImageFile)} alt="Aperçu de la photo choisie" className="h-20 w-20 rounded-md object-cover" />
+                <img src={coverPreviewUrl || undefined} alt="Aperçu de la photo choisie" className="h-20 w-20 rounded-md object-cover" />
                 <div className="min-w-0 flex-1"><p className="truncate text-sm text-white">{coverImageFile.name}</p><p className="text-xs text-[#A5ABB0]">{(coverImageFile.size / 1024 / 1024).toFixed(2)} Mo</p></div>
                 <button type="button" onClick={() => setCoverImageFile(null)} className="text-sm text-[#E35D5B]">Retirer</button>
               </div>
