@@ -5,4 +5,22 @@ Disallow: /compte
 Disallow: /checkout
 Disallow: /api/
 
+# AI search and answer engines
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+User-agent: GPTBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-SearchBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: Applebot-Extended
+Allow: /
+
 Sitemap: https://jumo-vitrine.pages.dev/sitemap.xml
