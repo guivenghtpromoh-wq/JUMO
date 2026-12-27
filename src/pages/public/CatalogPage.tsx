@@ -39,6 +39,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
     title: 'Boutique & Catalogue Protéines — JUMO',
     description:
       'Filtrez les protéines JUMO par catégorie, marque, format, saveur, prix et disponibilité. Comparez les valeurs nutritionnelles.',
+    canonicalUrl: 'https://jumo-vitrine.pages.dev/catalogue',
   });
 
   const allFormats = useMemo(
