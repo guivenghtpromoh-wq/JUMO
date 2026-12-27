@@ -168,6 +168,9 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
             <h2 className="mb-4 text-sm font-bold text-white">Contact</h2>
             <p className="mb-3 text-sm leading-6 text-[#A5ABB0]">Une question sur un produit ou sa disponibilité ? Échangez directement avec le vendeur.</p>
             <a href={whatsappUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#C8FF3D] hover:underline">Écrire sur WhatsApp</a>
+            {settings.supportEmail && (
+              <a href={`mailto:${settings.supportEmail}`} className="mt-2 block text-sm text-[#A5ABB0] transition-colors hover:text-[#C8FF3D]">{settings.supportEmail}</a>
+            )}
           </div>
           <div>
             <h2 className="mb-4 text-sm font-bold text-white">Langue</h2>
