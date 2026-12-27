@@ -64,7 +64,7 @@ create table if not exists public.store_settings (
   tax_rate_percent numeric(5,2) not null default 0 check (tax_rate_percent between 0 and 100),
   updated_at timestamptz not null default now()
 );
-create table if not exists public.contact_messages (
+insert into public.store_settings (id, store_name, currency, default_language, whatsapp_phone)\nvalues ('store','JUMO','HTG','fr','50955362378')\non conflict (id) do nothing;\n\ncreate table if not exists public.contact_messages (
   id text primary key, name text not null check (char_length(name) between 1 and 120),
   email text not null check (char_length(email) between 3 and 254),
   subject text not null check (char_length(subject) between 1 and 160),
