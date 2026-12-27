@@ -37,10 +37,11 @@ const mapVariant = (row: unknown): ProductVariant => {
 
 export async function getStoreSettings(): Promise<StoreSettings | null> {
   const { data, error } = await supabase.from('store_settings').select('*').eq('id', 'store').maybeSingle();
-  fail(error); return data ? one<StoreSettings>(data) : null;
+  fail(error); if (!data) return null; const settings = one<StoreSettings>(data); if (settings.taxRatePercent !== undefined) settings.taxRatePercent = Number(settings.taxRatePercent); return settings;
 }
 export async function saveStoreSettings(settings: Omit<StoreSettings, 'updatedAt'>): Promise<void> {
-  const { error } = await supabase.from('store_settings').upsert({ id: 'store', ...clean(toSnake(settings) as Row), updated_at: new Date().toISOString() });
+  const payload = clean(toSnake(settings) as Row); delete payload.catalog_seeded;
+  const { error } = await supabase.from('store_settings').upsert({ id: 'store', ...payload, updated_at: new Date().toISOString() });
   fail(error);
 }
 export async function writeAuditLog(entry: { actorUid: string; actorEmail?: string; action: string; targetType?: string; targetId?: string; details?: string }): Promise<void> {
@@ -91,7 +92,8 @@ export async function getProductByIdOrSlug(idOrSlug: string, includeUnpublished 
   return data ? mapProduct(data) : null;
 }
 export async function saveProduct(productId: string, payload: Omit<Product,'id'|'createdAt'|'updatedAt'>, isNew: boolean): Promise<void> {
-  const mapped = clean(toSnake(payload) as Row); delete mapped.category_name; delete mapped.brand_name; if (mapped.brand_id === '') mapped.brand_id = null;\n  const dbPayload = { ...mapped, id: sanitizeId(productId), updated_at: new Date().toISOString() };
+  const mapped = clean(toSnake(payload) as Row); delete mapped.category_name; delete mapped.brand_name; if (mapped.brand_id === '') mapped.brand_id = null;
+  const dbPayload = { ...mapped, id: sanitizeId(productId), updated_at: new Date().toISOString() };
   const { error } = isNew ? await supabase.from('products').insert(dbPayload) : await supabase.from('products').update(dbPayload).eq('id',dbPayload.id);
   fail(error);
 }
