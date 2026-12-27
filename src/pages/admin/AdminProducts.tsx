@@ -197,14 +197,14 @@ export const AdminProducts: React.FC = () => {
       name: form.name,
       slug: form.slug || slugify(form.name),
       subtitle: form.subtitle || undefined,
-      description: form.description,
+      description: form.description.trim(),
       categoryId: form.categoryId,
       brandId: form.brandId,
       status: form.status,
       priceCents,
       compareAtCents: compareAtCents && compareAtCents > 0 ? compareAtCents : undefined,
-      proteinGramsPerServing: Number(form.proteinGramsPerServing),
-      servingSizeGrams: Number(form.servingSizeGrams),
+      proteinGramsPerServing: form.proteinGramsPerServing ? Number(form.proteinGramsPerServing) : 0,
+      servingSizeGrams: form.servingSizeGrams ? Number(form.servingSizeGrams) : 1,
       servingsCount: form.servingsCount ? Number(form.servingsCount) : undefined,
       caloriesPerServing: form.caloriesPerServing ? Number(form.caloriesPerServing) : undefined,
       carbsGramsPerServing: form.carbsGramsPerServing ? Number(form.carbsGramsPerServing) : undefined,
@@ -615,7 +615,7 @@ export const AdminProducts: React.FC = () => {
         title={editing ? `Modifier ${editing.name}` : 'Créer un produit'}
         maxWidthClass="max-w-3xl"
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Nom du produit"
@@ -623,30 +623,7 @@ export const AdminProducts: React.FC = () => {
               onChange={(e) => setForm({ ...form, name: e.target.value, slug: editing ? form.slug : slugify(e.target.value) })}
               required
             />
-            <Input
-              label="Slug URL"
-              value={form.slug}
-              onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })}
-              required
-            />
-          </div>
-          <Input label="Sous-titre" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
-          <Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
-          <section className="space-y-3 rounded-lg border border-[#343A40] bg-[#101214] p-4">
-            <div><h3 className="text-sm font-semibold text-[#F5F5F5]">Photo principale</h3><p className="mt-1 text-xs text-[#A5ABB0]">Prends une photo avec ton téléphone ou choisis une image dans ta galerie. Aucune URL à saisir.</p></div>
-            {coverImageFile ? <div className="flex items-center gap-3"><img src={URL.createObjectURL(coverImageFile)} alt="Aperçu de la photo choisie" className="h-20 w-20 rounded-md object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-sm text-white">{coverImageFile.name}</p><p className="text-xs text-[#A5ABB0]">{(coverImageFile.size / 1024 / 1024).toFixed(2)} Mo</p></div><button type="button" onClick={() => setCoverImageFile(null)} className="text-sm text-[#E35D5B]">Retirer</button></div> : form.primaryImageUrl ? <div className="flex items-center gap-3"><ImageWithFallback src={form.primaryImageUrl} alt={form.name || 'Photo principale'} className="h-20 w-20 rounded-md object-cover" /><span className="text-xs text-[#A5ABB0]">Photo actuelle</span></div> : <p className="text-xs text-[#818A91]">Aucune photo sélectionnée.</p>}
-            <div className="flex flex-wrap gap-2">
-              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md bg-[#C8FF3D] px-4 text-sm font-semibold text-[#101214]">Choisir dans la galerie<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => { const selected=e.target.files?.[0]; if(selected) setCoverImageFile(selected); e.target.value=''; }} /></label>
-              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-[#343A40] px-4 text-sm font-semibold text-white">Prendre une photo<input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { const selected=e.target.files?.[0]; if(selected) setCoverImageFile(selected); e.target.value=''; }} /></label>
-            </div>
-          </section>
-          {(categories.filter((category) => category.isActive).length === 0 || brands.filter((brand) => brand.isActive).length === 0) && (
-            <div className="rounded-xl border border-[#E5B64A]/25 bg-[#E5B64A]/[0.06] p-3 text-xs leading-5 text-[#D9DEE1]">
-              Ajoutez au moins une catégorie et une marque avant de publier une fiche.
-              <button type="button" onClick={() => { setModalOpen(false); navigate('/admin/parametres'); }} className="ml-2 font-bold text-[#C8FF3D] underline underline-offset-2">Gérer les catégories et marques</button>
-            </div>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Input label="Prix (HTG)" type="number" min="0.01" step="0.01" placeholder="Ex. 2500" value={form.priceHtg} onChange={(e) => setForm({ ...form, priceHtg: e.target.value })} required />
             <Select label="Catégorie" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} required>
               <option value="">Choisir une catégorie</option>
               {selectableCategories.map((c) => <option key={c.id} value={c.id}>{c.name}{!c.isActive ? ' · inactive' : ''}</option>)}
@@ -655,46 +632,74 @@ export const AdminProducts: React.FC = () => {
               <option value="">Choisir une marque</option>
               {selectableBrands.map((b) => <option key={b.id} value={b.id}>{b.name}{!b.isActive ? ' · inactive' : ''}</option>)}
             </Select>
+          </div>
+
+          <section className="space-y-3 rounded-lg border border-[#343A40] bg-[#101214] p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-[#F5F5F5]">Photo du produit</h3>
+              <p className="mt-1 text-xs text-[#A5ABB0]">Prends une photo ou choisis une image dans ta galerie. Aucune URL à saisir.</p>
+            </div>
+            {coverImageFile ? (
+              <div className="flex items-center gap-3">
+                <img src={URL.createObjectURL(coverImageFile)} alt="Aperçu de la photo choisie" className="h-20 w-20 rounded-md object-cover" />
+                <div className="min-w-0 flex-1"><p className="truncate text-sm text-white">{coverImageFile.name}</p><p className="text-xs text-[#A5ABB0]">{(coverImageFile.size / 1024 / 1024).toFixed(2)} Mo</p></div>
+                <button type="button" onClick={() => setCoverImageFile(null)} className="text-sm text-[#E35D5B]">Retirer</button>
+              </div>
+            ) : form.primaryImageUrl ? (
+              <div className="flex items-center gap-3"><ImageWithFallback src={form.primaryImageUrl} alt={form.name || 'Photo du produit'} className="h-20 w-20 rounded-md object-cover" /><span className="text-xs text-[#A5ABB0]">Photo actuelle</span></div>
+            ) : <p className="text-xs text-[#818A91]">Aucune photo sélectionnée (facultatif).</p>}
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md bg-[#C8FF3D] px-4 text-sm font-semibold text-[#101214]">Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => { const selected=e.target.files?.[0]; if(selected) setCoverImageFile(selected); e.target.value=''; }} /></label>
+              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-[#343A40] px-4 text-sm font-semibold text-white">Prendre une photo<input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { const selected=e.target.files?.[0]; if(selected) setCoverImageFile(selected); e.target.value=''; }} /></label>
+            </div>
+          </section>
+
+          {(categories.filter((category) => category.isActive).length === 0 || brands.filter((brand) => brand.isActive).length === 0) && (
+            <div className="rounded-xl border border-[#E5B64A]/25 bg-[#E5B64A]/[0.06] p-3 text-xs leading-5 text-[#D9DEE1]">
+              Ajoutez au moins une catégorie et une marque avant de publier une fiche.
+              <button type="button" onClick={() => { setModalOpen(false); navigate('/admin/parametres'); }} className="ml-2 font-bold text-[#C8FF3D] underline underline-offset-2">Gérer les catégories et marques</button>
+            </div>
+          )}
+
+          <details className="rounded-lg border border-[#343A40] bg-[#101214]">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#F5F5F5]">Informations supplémentaires (facultatif)</summary>
+            <div className="space-y-4 border-t border-[#343A40] p-4">
+              <Input label="Ancien prix (HTG)" type="number" min="0" step="0.01" placeholder="Facultatif" value={form.compareAtHtg} onChange={(e) => setForm({ ...form, compareAtHtg: e.target.value })} />
+              <Input label="Sous-titre" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
+              <Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="Protéines (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.proteinGramsPerServing} onChange={(e) => setForm({ ...form, proteinGramsPerServing: e.target.value })} />
+                <Input label="Taille de portion (g)" type="number" min="1" step="0.1" placeholder="Facultatif" value={form.servingSizeGrams} onChange={(e) => setForm({ ...form, servingSizeGrams: e.target.value })} />
+                <Input label="Calories" type="number" min="0" placeholder="Facultatif" value={form.caloriesPerServing} onChange={(e) => setForm({ ...form, caloriesPerServing: e.target.value })} />
+                <Input label="Glucides (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.carbsGramsPerServing} onChange={(e) => setForm({ ...form, carbsGramsPerServing: e.target.value })} />
+                <Input label="Lipides (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.fatGramsPerServing} onChange={(e) => setForm({ ...form, fatGramsPerServing: e.target.value })} />
+                <Input label="Sucres (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.sugarGramsPerServing} onChange={(e) => setForm({ ...form, sugarGramsPerServing: e.target.value })} />
+                <Input label="BCAA (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.bcaaGramsPerServing} onChange={(e) => setForm({ ...form, bcaaGramsPerServing: e.target.value })} />
+                <Input label="Portions par pot" type="number" min="0" placeholder="Facultatif" value={form.servingsCount} onChange={(e) => setForm({ ...form, servingsCount: e.target.value })} />
+              </div>
+              <Textarea label="Ingrédients" value={form.ingredients} onChange={(e) => setForm({ ...form, ingredients: e.target.value })} />
+              <Input label="Allergènes" value={form.allergens} onChange={(e) => setForm({ ...form, allergens: e.target.value })} />
+              <Textarea label="Conseils d'utilisation" value={form.usageDirections} onChange={(e) => setForm({ ...form, usageDirections: e.target.value })} />
+              <Input label="Fabricant" value={form.manufacturerInfo} onChange={(e) => setForm({ ...form, manufacturerInfo: e.target.value })} />
+              <Input label="Slug URL" value={form.slug} onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })} />
+            </div>
+          </details>
+
+          <div className="space-y-3">
             <Select label="Statut" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ProductStatus })}>
               <option value="draft">Brouillon</option>
               <option value="published">Publié</option>
               <option value="archived">Archivé</option>
             </Select>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Input label="Prix (HTG)" type="number" min="0.01" step="0.01" placeholder="Ex. 2500" value={form.priceHtg} onChange={(e) => setForm({ ...form, priceHtg: e.target.value })} required />
-            <Input label="Ancien prix (HTG)" type="number" min="0" step="0.01" placeholder="Facultatif" value={form.compareAtHtg} onChange={(e) => setForm({ ...form, compareAtHtg: e.target.value })} />
-            <Input label="Protéines par portion (g)" type="number" min="0" step="0.1" placeholder="Ex. 25" value={form.proteinGramsPerServing} onChange={(e) => setForm({ ...form, proteinGramsPerServing: e.target.value })} required />
-            <Input label="Taille de portion (g)" type="number" min="1" step="0.1" placeholder="Ex. 30" value={form.servingSizeGrams} onChange={(e) => setForm({ ...form, servingSizeGrams: e.target.value })} required />
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Input label="Calories par portion" type="number" min="0" placeholder="Facultatif" value={form.caloriesPerServing} onChange={(e) => setForm({ ...form, caloriesPerServing: e.target.value })} />
-            <Input label="Glucides (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.carbsGramsPerServing} onChange={(e) => setForm({ ...form, carbsGramsPerServing: e.target.value })} />
-            <Input label="Sucres (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.sugarGramsPerServing} onChange={(e) => setForm({ ...form, sugarGramsPerServing: e.target.value })} />
-            <Input label="BCAA (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.bcaaGramsPerServing} onChange={(e) => setForm({ ...form, bcaaGramsPerServing: e.target.value })} />
-          </div>
-          <Textarea label="Ingrédients" value={form.ingredients} onChange={(e) => setForm({ ...form, ingredients: e.target.value })} />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label="Allergènes" value={form.allergens} onChange={(e) => setForm({ ...form, allergens: e.target.value })} />
-            <Input label="Portions / pot" type="number" value={form.servingsCount} onChange={(e) => setForm({ ...form, servingsCount: e.target.value })} />
-          </div>
-          <div className="flex flex-wrap gap-6 pt-2 text-sm">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} className="accent-[#C8FF3D]" />
-              Mis en avant
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.isBestSeller} onChange={(e) => setForm({ ...form, isBestSeller: e.target.checked })} className="accent-[#C8FF3D]" />
-              Sélection du vendeur
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.isNewArrival} onChange={(e) => setForm({ ...form, isNewArrival: e.target.checked })} className="accent-[#C8FF3D]" />
-              Nouveauté
-            </label>
+            <div className="flex flex-wrap gap-5 text-sm">
+              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} className="accent-[#C8FF3D]" />Mis en avant</label>
+              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.isBestSeller} onChange={(e) => setForm({ ...form, isBestSeller: e.target.checked })} className="accent-[#C8FF3D]" />Sélection du vendeur</label>
+              <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.isNewArrival} onChange={(e) => setForm({ ...form, isNewArrival: e.target.checked })} className="accent-[#C8FF3D]" />Nouveauté</label>
+            </div>
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t border-[#343A40]">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>Annuler</Button>
-            <Button type="submit" loading={saving}>Enregistrer</Button>
+            <Button type="submit" loading={saving}>Enregistrer le produit</Button>
           </div>
         </form>
       </Modal>
