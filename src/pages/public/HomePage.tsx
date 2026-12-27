@@ -8,7 +8,9 @@ import { Button, ImageWithFallback, Skeleton } from '../../components/ui/Primiti
 interface HomePageProps { navigate: (to: string) => void; }
 
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
-  const { categories, products, loadingCatalog, catalogError, refreshCatalog } = useStore();
+  const { categories, products, loadingCatalog, catalogError, refreshCatalog, settings } = useStore();
+  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\\D/g, '') || '50955362378';
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=Bonjour%2C%20je%20souhaite%20avoir%20des%20informations%20sur%20vos%20produits.`;
   const availableProducts = products.filter((product) => product.status === 'published');
   const featured = availableProducts.filter((product) => product.isFeatured).slice(0, 4);
   const displayProducts = featured.length ? featured : availableProducts.slice(0, 4);
@@ -38,7 +40,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Button size="lg" onClick={() => navigate('/catalogue')}>Explorer les produits <ArrowIcon size={17} /></Button>
-              <a href="https://wa.me/50955362378?text=Bonjour%2C%20je%20souhaite%20avoir%20des%20informations%20sur%20vos%20produits." target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center rounded-lg border border-white/15 px-5 text-sm font-bold text-white transition-all hover:border-[#C8FF3D]/60 hover:bg-white/5">Contacter le vendeur</a>
+              <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center rounded-lg border border-white/15 px-5 text-sm font-bold text-white transition-all hover:border-[#C8FF3D]/60 hover:bg-white/5">Contacter le vendeur</a>
             </div>
             <div className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/10 pt-6 text-xs font-semibold uppercase tracking-wider text-[#7F8991]">
               <span>Produits sélectionnés</span><span>Prix affichés</span><span>Contact direct</span>
@@ -104,7 +106,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
       <section className="mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="relative overflow-hidden rounded-[28px] border border-[#C8FF3D]/20 bg-[#191D21] p-8 sm:p-12">
           <div className="pointer-events-none absolute -right-10 -top-20 h-72 w-72 rounded-full bg-[#C8FF3D]/10 blur-[90px]" />
-          <div className="relative max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D]">Besoin d'un renseignement ?</p><h2 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Parlons directement de votre prochain produit.</h2><p className="mt-4 text-sm leading-6 text-[#A5ABB0]">Une question sur un prix, un format ou la disponibilité ? Le vendeur vous répond directement sur WhatsApp.</p><a href="https://wa.me/50955362378?text=Bonjour%2C%20je%20souhaite%20avoir%20des%20informations%20sur%20vos%20produits." target="_blank" rel="noreferrer" className="mt-7 inline-flex h-12 items-center rounded-lg bg-[#C8FF3D] px-6 text-sm font-extrabold text-[#101214] transition-all hover:-translate-y-0.5 hover:bg-[#d8ff70]">Contacter sur WhatsApp <span className="ml-3">↗</span></a></div>
+          <div className="relative max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D]">Besoin d'un renseignement ?</p><h2 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Parlons directement de votre prochain produit.</h2><p className="mt-4 text-sm leading-6 text-[#A5ABB0]">Une question sur un prix, un format ou la disponibilité ? Le vendeur vous répond directement sur WhatsApp.</p><a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-7 inline-flex h-12 items-center rounded-lg bg-[#C8FF3D] px-6 text-sm font-extrabold text-[#101214] transition-all hover:-translate-y-0.5 hover:bg-[#d8ff70]">Contacter sur WhatsApp <span className="ml-3">↗</span></a></div>
         </div>
       </section>
     </div>
