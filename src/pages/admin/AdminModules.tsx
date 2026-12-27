@@ -284,7 +284,7 @@ export const AdminSettings: React.FC = () => {
     tagline: settings.tagline || 'Fuel Your Potential.',
     announcementText: settings.announcementText || '',
     announcementEnabled: settings.announcementEnabled ?? true,
-    currency: (settings.currency || 'EUR') as Currency,
+    currency: 'HTG' as Currency,
     defaultLanguage: (settings.defaultLanguage || 'fr') as Language,
     supportEmail: settings.supportEmail || '',
     taxRatePercent: String(settings.taxRatePercent ?? 20),
@@ -369,12 +369,7 @@ export const AdminSettings: React.FC = () => {
         </div>
         <Input label="Bannière d’annonce" value={form.announcementText} onChange={(e) => setForm({ ...form, announcementText: e.target.value })} />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Select label="Devise" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value as Currency })}>
-            <option value="EUR">EUR (€)</option>
-            <option value="USD">USD ($)</option>
-            <option value="CAD">CAD ($)</option>
-            <option value="HTG">HTG (G)</option>
-          </Select>
+          <div className="space-y-1"><label className="text-xs font-semibold text-[#A5ABB0]">Devise des prix</label><div className="rounded-lg border border-[#343A40] bg-[#101214] px-3 py-2 text-sm font-semibold text-[#C8FF3D]">HTG — Gourde haïtienne</div></div>
           <Select label="Langue par défaut" value={form.defaultLanguage} onChange={(e) => setForm({ ...form, defaultLanguage: e.target.value as Language })}>
             <option value="fr">Français</option>
             <option value="en">English</option>
