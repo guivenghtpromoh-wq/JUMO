@@ -31,6 +31,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   currency: 'HTG',
   defaultLanguage: 'fr',
   supportEmail: 'contact@jumo-nutrition.com',
+  whatsappPhone: '50955362378',
   taxRatePercent: 20,
   catalogSeeded: false,
 };
