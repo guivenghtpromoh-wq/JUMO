@@ -58,16 +58,16 @@ export async function saveBrand(brandId: string, data: Omit<Brand,'id'|'createdA
 export async function listProducts(includeUnpublished = false, max = 120): Promise<Product[]> {
   let q = supabase.from('products').select('*').order('created_at',{ascending:false}).limit(max);
   if (!includeUnpublished) q = q.eq('status','published');
-  const { data,error } = await q; fail(error); return rows<Product>(data);
+  const { data,error } = await q; fail(error); return (data || []).map((row: any) => ({ ...one<Product>(row), categoryName: row.category?.name, brandName: row.brand?.name }));
 }
 export async function getProductByIdOrSlug(idOrSlug: string, includeUnpublished = false): Promise<Product | null> {
   const safe = sanitizeId(idOrSlug);
-  let q = supabase.from('products').select('*').or(`id.eq.${safe},slug.eq.${idOrSlug.replace(/[,%()]/g,'')}`).limit(1);
+  let q = supabase.from('products').select('*,category:categories(name),brand:brands(name)').or(`id.eq.${safe},slug.eq.${idOrSlug.replace(/[,%()]/g,'')}`).limit(1);
   if (!includeUnpublished) q = q.eq('status','published');
-  const { data,error } = await q.maybeSingle(); fail(error); return data ? one<Product>(data) : null;
+  const { data,error } = await q.maybeSingle(); fail(error); return data ? { ...one<Product>(data), categoryName: (data as any).category?.name, brandName: (data as any).brand?.name } : null;
 }
 export async function saveProduct(productId: string, payload: Omit<Product,'id'|'createdAt'|'updatedAt'>, isNew: boolean): Promise<void> {
-  const dbPayload = { ...clean(toSnake(payload) as Row), id: sanitizeId(productId), updated_at: new Date().toISOString() };
+  const mapped = clean(toSnake(payload) as Row); delete mapped.category_name; delete mapped.brand_name; if (mapped.brand_id === '') mapped.brand_id = null;\n  const dbPayload = { ...mapped, id: sanitizeId(productId), updated_at: new Date().toISOString() };
   const { error } = isNew ? await supabase.from('products').insert(dbPayload) : await supabase.from('products').update(dbPayload).eq('id',dbPayload.id);
   fail(error);
 }
