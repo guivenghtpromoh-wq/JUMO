@@ -61,14 +61,18 @@ export const AdminSettings: React.FC = () => {
   const load = async () => {
     setLoadingData(true);
     try {
-      const [categoryRows, brandRows, auditRows] = await Promise.all([
+      const [categoryRows, brandRows] = await Promise.all([
         listCategories(true),
         listBrands(true),
-        listAuditLogs(40),
       ]);
       setCategories(categoryRows);
       setBrands(brandRows);
-      setLogs(auditRows);
+      try {
+        setLogs(await listAuditLogs(40));
+      } catch (auditError) {
+        console.error('Audit log read failed:', auditError);
+        setLogs([]);
+      }
     } finally {
       setLoadingData(false);
     }
