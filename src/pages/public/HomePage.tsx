@@ -12,6 +12,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   const availableProducts = products.filter((product) => product.status === 'published');
   const featured = availableProducts.filter((product) => product.isFeatured).slice(0, 4);
   const displayProducts = featured.length ? featured : availableProducts.slice(0, 4);
+  const presentationProduct = availableProducts.find((product) => product.primaryImageUrl);
 
   useSeo({
     title: 'JUMO — Découvrez nos produits',
@@ -46,10 +47,28 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           <div className="relative mx-auto w-full max-w-[610px] jumo-enter">
             <div className="absolute -inset-4 rounded-[34px] border border-[#C8FF3D]/15 rotate-3" />
             <div className="relative aspect-[5/5.2] overflow-hidden rounded-[28px] border border-white/10 bg-[#191D21] shadow-2xl">
-              <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_42%,rgba(200,255,61,0.12),transparent_48%),linear-gradient(145deg,#202429,#101214)]"><div className="max-w-xs px-8 text-center"><div className="mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-3xl border border-[#C8FF3D]/30 bg-[#C8FF3D]/10 text-4xl font-black text-[#C8FF3D]">J</div><p className="text-xs font-bold uppercase tracking-[0.24em] text-[#C8FF3D]">JUMO</p><p className="mt-3 text-sm leading-6 text-[#A5ABB0]">Votre prochain produit sera présenté ici.</p></div></div>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent p-6 pt-24">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D]">Catalogue officiel</p>
-                <p className="mt-2 text-2xl font-extrabold text-white">Uniquement les produits publiés par le vendeur.</p>
+              {presentationProduct ? (
+                <ImageWithFallback
+                  src={presentationProduct.primaryImageUrl}
+                  alt={presentationProduct.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_42%,rgba(200,255,61,0.12),transparent_48%),linear-gradient(145deg,#202429,#101214)]">
+                  <div className="max-w-xs px-8 text-center">
+                    <div className="mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-3xl border border-[#C8FF3D]/30 bg-[#C8FF3D]/10 text-4xl font-black text-[#C8FF3D]">J</div>
+                    <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#C8FF3D]">JUMO</p>
+                    <p className="mt-3 text-sm leading-6 text-[#A5ABB0]">La photo du premier produit publié apparaîtra ici.</p>
+                  </div>
+                </div>
+              )}
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent p-6 pt-24">
+                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D]">
+                  {presentationProduct ? 'Produit présenté' : 'Catalogue officiel'}
+                </p>
+                <p className="mt-2 text-2xl font-extrabold text-white">
+                  {presentationProduct ? presentationProduct.name : 'Uniquement les produits publiés par le vendeur.'}
+                </p>
               </div>
             </div>
           </div>
