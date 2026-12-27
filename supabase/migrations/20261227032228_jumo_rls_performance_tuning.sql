@@ -1,0 +1,10 @@
+drop policy if exists "Admins manage inventory movements" on public.inventory_movements;
+create policy "Admins read inventory movements" on public.inventory_movements for select to authenticated using ((select auth.jwt())->'app_metadata'->>'role' = 'admin');
+create policy "Admins insert inventory movements" on public.inventory_movements for insert to authenticated with check ((select auth.jwt())->'app_metadata'->>'role' = 'admin');
+create policy "Admins update inventory movements" on public.inventory_movements for update to authenticated using ((select auth.jwt())->'app_metadata'->>'role' = 'admin') with check ((select auth.jwt())->'app_metadata'->>'role' = 'admin');
+create policy "Admins delete inventory movements" on public.inventory_movements for delete to authenticated using ((select auth.jwt())->'app_metadata'->>'role' = 'admin');
+create index if not exists products_brand_idx on public.products(brand_id);
+create index if not exists inventory_movements_product_idx on public.inventory_movements(product_id);
+create index if not exists inventory_movements_variant_idx on public.inventory_movements(variant_id);
+create index if not exists inventory_movements_actor_idx on public.inventory_movements(actor_uid);
+create index if not exists audit_logs_actor_idx on public.audit_logs(actor_uid);
