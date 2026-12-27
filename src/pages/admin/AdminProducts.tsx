@@ -37,6 +37,12 @@ import {
 } from '../../components/ui/Primitives.tsx';
 import type { Brand, Category, Product, ProductMedia, ProductStatus, ProductVariant } from '../../types/index.ts';
 
+const parseOptionalNumber = (value: string): number | undefined => {
+  if (!value.trim()) return undefined;
+  const parsed = Number(value.trim().replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
 export const AdminProducts: React.FC = () => {
   const { supabaseUser } = useAuth();
   const { currency, language, refreshCatalog } = useStore();
@@ -169,8 +175,8 @@ export const AdminProducts: React.FC = () => {
       status: p.status,
       priceHtg: (p.priceCents / 100).toFixed(2),
       compareAtHtg: p.compareAtCents ? (p.compareAtCents / 100).toFixed(2) : '',
-      proteinGramsPerServing: String(p.proteinGramsPerServing),
-      servingSizeGrams: String(p.servingSizeGrams),
+      proteinGramsPerServing: p.proteinGramsPerServing != null ? String(p.proteinGramsPerServing) : '',
+      servingSizeGrams: p.servingSizeGrams != null ? String(p.servingSizeGrams) : '',
       servingsCount: p.servingsCount !== undefined ? String(p.servingsCount) : '',
       caloriesPerServing: p.caloriesPerServing !== undefined ? String(p.caloriesPerServing) : '',
       carbsGramsPerServing: p.carbsGramsPerServing !== undefined ? String(p.carbsGramsPerServing) : '',
@@ -191,8 +197,10 @@ export const AdminProducts: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const priceCents = Math.round(Number(form.priceHtg.replace(',', '.')) * 100);
-    const compareAtCents = form.compareAtHtg ? Math.round(Number(form.compareAtHtg.replace(',', '.')) * 100) : undefined;
+    const parsedPrice = parseOptionalNumber(form.priceHtg);
+    const priceCents = parsedPrice !== undefined ? Math.round(parsedPrice * 100) : Number.NaN;
+    const parsedCompareAt = parseOptionalNumber(form.compareAtHtg);
+    const compareAtCents = parsedCompareAt !== undefined ? Math.round(parsedCompareAt * 100) : undefined;
     const raw = {
       name: form.name,
       slug: form.slug || slugify(form.name),
@@ -203,14 +211,14 @@ export const AdminProducts: React.FC = () => {
       status: form.status,
       priceCents,
       compareAtCents: compareAtCents && compareAtCents > 0 ? compareAtCents : undefined,
-      proteinGramsPerServing: form.proteinGramsPerServing ? Number(form.proteinGramsPerServing) : 0,
-      servingSizeGrams: form.servingSizeGrams ? Number(form.servingSizeGrams) : 1,
-      servingsCount: form.servingsCount ? Number(form.servingsCount) : undefined,
-      caloriesPerServing: form.caloriesPerServing ? Number(form.caloriesPerServing) : undefined,
-      carbsGramsPerServing: form.carbsGramsPerServing ? Number(form.carbsGramsPerServing) : undefined,
-      fatGramsPerServing: form.fatGramsPerServing ? Number(form.fatGramsPerServing) : undefined,
-      sugarGramsPerServing: form.sugarGramsPerServing ? Number(form.sugarGramsPerServing) : undefined,
-      bcaaGramsPerServing: form.bcaaGramsPerServing ? Number(form.bcaaGramsPerServing) : undefined,
+      proteinGramsPerServing: parseOptionalNumber(form.proteinGramsPerServing) ?? 0,
+      servingSizeGrams: parseOptionalNumber(form.servingSizeGrams) ?? 1,
+      servingsCount: parseOptionalNumber(form.servingsCount),
+      caloriesPerServing: parseOptionalNumber(form.caloriesPerServing),
+      carbsGramsPerServing: parseOptionalNumber(form.carbsGramsPerServing),
+      fatGramsPerServing: parseOptionalNumber(form.fatGramsPerServing),
+      sugarGramsPerServing: parseOptionalNumber(form.sugarGramsPerServing),
+      bcaaGramsPerServing: parseOptionalNumber(form.bcaaGramsPerServing),
       ingredients: form.ingredients || undefined,
       allergens: form.allergens || undefined,
       usageDirections: form.usageDirections || undefined,
