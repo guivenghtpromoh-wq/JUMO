@@ -11,14 +11,14 @@ interface PublicLayoutProps {
   children: React.ReactNode;
 }
 
-const WHATSAPP_URL = 'https://wa.me/50955362378';
-
 export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, children }) => {
   const { settings, language, setLanguage } = useStore();
   const { isAdmin } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [announcementHidden, setAnnouncementHidden] = useState(false);
   const copy = UI_COPY[language];
+  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\\D/g, '') || '50955362378';
+  const whatsappUrl = `https://wa.me/${whatsappNumber}`;
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -107,7 +107,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
             <button type="button" onClick={() => go('/recherche')} aria-label={copy.navSearch} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#F5F5F5] transition-colors hover:bg-[#202429]">
               <SearchIcon size={19} />
             </button>
-            <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="hidden h-11 items-center justify-center rounded-full bg-[#C8FF3D] px-5 text-sm font-bold text-[#101214] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#d8ff70] sm:inline-flex">
+            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="hidden h-11 items-center justify-center rounded-full bg-[#C8FF3D] px-5 text-sm font-bold text-[#101214] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#d8ff70] sm:inline-flex">
               Contacter le vendeur
             </a>
           </div>
@@ -130,7 +130,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
                   {link.label}
                 </button>
               ))}
-              <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-[#C8FF3D] px-4 text-sm font-bold text-[#101214] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D]">
+              <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-[#C8FF3D] px-4 text-sm font-bold text-[#101214] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8FF3D]">
                 Contacter le vendeur
               </a>
             </nav>
@@ -167,7 +167,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
           <div>
             <h2 className="mb-4 text-sm font-bold text-white">Contact</h2>
             <p className="mb-3 text-sm leading-6 text-[#A5ABB0]">Une question sur un produit ou sa disponibilité ? Échangez directement avec le vendeur.</p>
-            <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#C8FF3D] hover:underline">Écrire sur WhatsApp</a>
+            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#C8FF3D] hover:underline">Écrire sur WhatsApp</a>
           </div>
           <div>
             <h2 className="mb-4 text-sm font-bold text-white">Langue</h2>
