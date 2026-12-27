@@ -63,7 +63,8 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
     try {
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
-      await beginAuthenticator();
+      setStep('complete');
+      navigate('/admin', true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Impossible de définir le mot de passe.');
     } finally { setLoading(false); }
@@ -74,7 +75,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
     setError('');
     setLoading(true);
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
       if (signInError) throw signInError;
       await beginAuthenticator();
     } catch (cause) {
