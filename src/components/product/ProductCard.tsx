@@ -21,7 +21,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpen, onTog
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#343A40] bg-[#191D21] transition-all duration-300 hover:-translate-y-1 hover:border-[#C8FF3D]/60 hover:shadow-[0_18px_50px_rgba(0,0,0,0.28)]">
       <div className="relative aspect-[4/4.2] overflow-hidden bg-[#14171A] sm:aspect-[4/4.5]">
         <button type="button" onClick={() => onOpen(product.slug)} aria-label={`Voir le produit ${product.name}`} className="absolute inset-0 block h-full w-full text-left focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#C8FF3D]">
-          <ImageWithFallback src={product.primaryImageUrl} alt={product.name} className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+          <ImageWithFallback src={product.primaryImageUrl} alt={product.name} className="h-full w-full object-contain p-3 transition-transform duration-700 ease-out group-hover:scale-[1.04] sm:p-4" />
           <span className="absolute left-3 top-3 flex flex-wrap gap-2">
             {product.isNewArrival && <span className="rounded-full bg-[#C8FF3D] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#101214]">Nouveau</span>}
             {!inStock && <span className="rounded-full border border-white/10 bg-black/75 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">Indisponible</span>}
