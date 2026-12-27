@@ -73,4 +73,4 @@ export default {
     if (url.pathname.startsWith("/api/")) return json({ error: "Route API non disponible." }, 404, origin);
     return json({ error: "Not found" }, 404, origin);
   },
-} satisfies ExportedHandler<Env>;
+};
