@@ -31,6 +31,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
   const [compareList, setCompareList] = useState<Product[]>([]);
   const [compareOpen, setCompareOpen] = useState(params.get('compare') === '1');
+  const selectedCategoryId = categories.find(
+    (category) => category.id === categoryFilter || category.slug === categoryFilter,
+  )?.id || categoryFilter;
 
   useSeo({
     title: 'Boutique & Catalogue Protéines — JUMO',
@@ -57,7 +60,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
         const hay = `${p.name} ${p.subtitle || ''} ${p.brandName || ''} ${p.categoryName || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
-      if (categoryFilter && p.categoryId !== categoryFilter) return false;
+      if (selectedCategoryId && p.categoryId !== selectedCategoryId) return false;
       if (brandFilter && p.brandId !== brandFilter) return false;
       if (formatFilter && !(p.formats || []).includes(formatFilter)) return false;
       if (flavorFilter && !(p.flavors || []).includes(flavorFilter)) return false;
@@ -85,7 +88,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
         sorted.sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
     }
     return sorted;
-  }, [products, query, categoryFilter, brandFilter, formatFilter, flavorFilter, onlyInStock, minPrice, maxPrice, sortBy]);
+  }, [products, query, selectedCategoryId, brandFilter, formatFilter, flavorFilter, onlyInStock, minPrice, maxPrice, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -136,7 +139,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
 
       <Select
         label="Catégorie"
-        value={categoryFilter}
+        value={selectedCategoryId}
         onChange={(e) => {
           setCategoryFilter(e.target.value);
           setPage(1);
