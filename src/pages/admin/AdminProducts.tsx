@@ -459,7 +459,41 @@ export const AdminProducts: React.FC = () => {
           Aucun produit enregistré. Cliquez sur « Nouveau produit » pour créer la première fiche du catalogue.
         </div>
       ) : (
-        <div className="bg-[#202429] border border-[#343A40] rounded-lg overflow-x-auto">
+        <>
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {products.map((product) => (
+              <article key={product.id} className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4">
+                <div className="flex min-w-0 gap-3">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#101214]">
+                    <ImageWithFallback src={product.primaryImageUrl} alt={product.name} className="h-full w-full object-contain p-1" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-sm font-bold text-white">{product.name}</h2>
+                    <p className="mt-1 truncate text-xs text-[#8E989F]">{product.categoryName || product.categoryId}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <span className="text-sm font-extrabold tabular-nums text-white">{formatMoney(product.priceCents, currency, language)}</span>
+                      <span className="text-xs tabular-nums text-[#A5ABB0]">Stock : {product.totalStock}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void togglePublish(product)}
+                    aria-label={product.status === 'published' ? 'Dépublier le produit' : 'Publier le produit'}
+                    className={`h-fit shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${product.status === 'published' ? 'bg-[#4BBF83]/10 text-[#4BBF83]' : product.status === 'draft' ? 'bg-[#E5B64A]/10 text-[#E5B64A]' : 'bg-white/10 text-[#A5ABB0]'}`}
+                  >
+                    {product.status === 'published' ? 'Publié' : product.status === 'draft' ? 'Brouillon' : 'Archivé'}
+                  </button>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <Button size="sm" onClick={() => void openManage(product)}>Variantes & médias</Button>
+                  <Button size="sm" variant="secondary" onClick={() => openEdit(product)}>Modifier</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void handleDuplicate(product)}>Dupliquer</Button>
+                  <Button size="sm" variant="danger" onClick={() => void handleDelete(product)}>Supprimer</Button>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto rounded-lg border border-[#343A40] bg-[#202429] md:block">
           <table className="w-full text-sm text-left border-collapse min-w-[760px]">
             <thead>
               <tr className="border-b border-[#343A40] text-xs text-[#A5ABB0]">
@@ -538,7 +572,8 @@ export const AdminProducts: React.FC = () => {
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Create / Edit Product Modal */}
