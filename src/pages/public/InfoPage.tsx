@@ -85,7 +85,8 @@ export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
   useSeo({
     title: `${isContact ? 'Contact' : isKnownPage ? content.title : 'Page introuvable'} — JUMO`,
     description: isContact ? 'Contactez directement le vendeur JUMO sur WhatsApp.' : isKnownPage ? content.subtitle : 'Cette page ne fait pas partie des informations publiques JUMO.',
-    canonicalUrl: `https://jumo-vitrine.pages.dev/infos/${encodeURIComponent(slug)}`,
+    canonicalUrl: isKnownPage ? `https://jumo-vitrine.pages.dev/infos/${encodeURIComponent(slug)}` : 'https://jumo-vitrine.pages.dev/',
+    robots: isKnownPage ? 'index, follow' : 'noindex, follow',
   });
 
   if (!isKnownPage) {
