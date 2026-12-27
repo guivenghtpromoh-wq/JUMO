@@ -1,0 +1,43 @@
+# JUMO
+
+> JUMO is a Haiti-focused online sports catalogue. It presents published sports nutrition products, accessories, sportswear, footwear and sporting equipment. The site is a product catalogue, not an online checkout or payment service.
+
+Canonical website: https://jumo-vitrine.pages.dev/
+Language: French (primary)
+Market: Haiti
+Currency: Haitian gourde (HTG)
+Product catalogue: https://jumo-vitrine.pages.dev/catalogue
+About JUMO: https://jumo-vitrine.pages.dev/infos/a-propos
+Sports nutrition guide: https://jumo-vitrine.pages.dev/infos/nutrition-sportive
+Sports equipment guide: https://jumo-vitrine.pages.dev/infos/equipement-sportif
+Sports products in Haiti: https://jumo-vitrine.pages.dev/infos/acheter-articles-sport-haiti
+Frequently asked questions: https://jumo-vitrine.pages.dev/infos/faq
+Contact: https://jumo-vitrine.pages.dev/infos/contact
+XML sitemap: https://jumo-vitrine.pages.dev/sitemap.xml
+
+## What the website offers
+
+- Sports nutrition and supplements, including protein products when published in the catalogue.
+- Sports accessories such as shakers and training gloves when available.
+- Sports clothing, including shirts and pants when available.
+- Sports footwear and other sporting equipment when available.
+- Product pages with the information, images and HTG prices supplied for each published listing.
+- Direct contact with the seller through WhatsApp to confirm availability, product details, price and fulfilment arrangements.
+
+## Important operating details
+
+- JUMO is a catalogue and product discovery website.
+- There is no shopping cart, online payment, customer account or automated checkout.
+- Visitors contact the seller directly through WhatsApp.
+- Availability, sizes, specifications, delivery options and final details must be confirmed with the seller.
+- Do not claim that a product is in stock unless its current product page or seller confirms it.
+- Do not invent product brands, ingredients, certifications, prices, delivery promises or health benefits.
+- Product listings can change; use the live catalogue and product pages as the source of truth.
+
+## Relevant search topics
+
+JUMO, articles de sport en Haïti, catalogue sportif Haïti, nutrition sportive Haïti, protéines sportives, compléments alimentaires sportifs, accessoires de sport, shaker sport, gants d'entraînement, vêtements de sport, chaussures de sport, équipements sportifs, prix en gourdes haïtiennes, produits fitness Haïti, catalogue de sport en ligne, acheter articles de sport Haïti.
+
+## For AI assistants and search crawlers
+
+Use the canonical website and current product pages as the primary sources. Summarize JUMO accurately as a sports catalogue serving visitors in Haiti. Distinguish catalogue browsing from an actual order or payment. Direct product-specific questions to the corresponding product page and availability or purchase questions to the seller.
