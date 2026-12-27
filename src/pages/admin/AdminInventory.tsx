@@ -79,9 +79,9 @@ export const AdminInventory: React.FC = () => {
     void load();
   }, []);
 
-  const totalUnits = rows.reduce((sum, row) => sum + row.variant.stockQuantity, 0) + standaloneProducts.reduce((sum, product) => sum + Math.max(0, product.totalStock), 0);
-  const lowStockCount = rows.filter((row) => row.variant.stockQuantity <= row.variant.lowStockThreshold).length + standaloneProducts.filter((product) => product.totalStock > 0 && product.totalStock <= 2).length;
-  const outOfStockCount = rows.filter((row) => row.variant.stockQuantity === 0).length + standaloneProducts.filter((product) => product.totalStock === 0).length;
+  const totalUnits = rows.filter((row) => row.variant.isAvailable).reduce((sum, row) => sum + row.variant.stockQuantity, 0) + standaloneProducts.reduce((sum, product) => sum + Math.max(0, product.totalStock), 0);
+  const lowStockCount = rows.filter((row) => row.variant.isAvailable && row.variant.stockQuantity <= row.variant.lowStockThreshold).length + standaloneProducts.filter((product) => product.totalStock > 0 && product.totalStock <= 2).length;
+  const outOfStockCount = rows.filter((row) => row.variant.isAvailable && row.variant.stockQuantity === 0).length + standaloneProducts.filter((product) => product.totalStock === 0).length;
 
   const handleAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,7 +155,7 @@ export const AdminInventory: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Unités en stock</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-white">{loading ? '…' : totalUnits.toLocaleString('fr-HT')}</p></div>
-        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Articles à surveiller</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E5B64A]">{loading ? '…' : lowStockCount}</p></div>
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Articles à surveiller (≤ 2)</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E5B64A]">{loading ? '…' : lowStockCount}</p></div>
         <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Articles épuisés</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E35D5B]">{loading ? '…' : outOfStockCount}</p></div>
       </div>
 
