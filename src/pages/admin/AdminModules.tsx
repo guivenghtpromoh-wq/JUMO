@@ -16,7 +16,7 @@ import { Button, Input, Textarea, useToast } from '../../components/ui/Primitive
 import type { AuditLog, Brand, Category, Language } from '../../types/index.ts';
 
 export const AdminSettings: React.FC = () => {
-  const { firebaseUser } = useAuth();
+  const { supabaseUser } = useAuth();
   const { settings, language, refreshSettings, refreshCatalog } = useStore();
   const toast = useToast();
 
@@ -86,11 +86,11 @@ export const AdminSettings: React.FC = () => {
   }, []);
 
   const logAction = async (action: string, targetType: string, targetId: string, details: string) => {
-    if (!firebaseUser) return;
+    if (!supabaseUser) return;
     try {
       await writeAuditLog({
-        actorUid: firebaseUser.uid,
-        actorEmail: firebaseUser.email || undefined,
+        actorUid: supabaseUser.uid,
+        actorEmail: supabaseUser.email || undefined,
         action,
         targetType,
         targetId,
