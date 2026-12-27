@@ -9,6 +9,7 @@ import {
   MenuIcon,
   PackageIcon,
   SettingsIcon,
+  NotificationIcon,
 } from '../../icons/JumoIcons.tsx';
 import { useAuth } from '../../hooks/useAuth.tsx';
 import { Button } from '../ui/Primitives.tsx';
@@ -23,6 +24,7 @@ const ADMIN_NAV = [
   { to: '/admin', label: 'Vue d’ensemble', Icon: AnalyticsIcon },
   { to: '/admin/produits', label: 'Produits & médias', Icon: PackageIcon },
   { to: '/admin/stocks', label: 'Stocks & variantes', Icon: InventoryIcon },
+  { to: '/admin/messages', label: 'Messages reçus', Icon: NotificationIcon },
   { to: '/admin/parametres', label: 'Paramètres', Icon: SettingsIcon },
 ];
 
