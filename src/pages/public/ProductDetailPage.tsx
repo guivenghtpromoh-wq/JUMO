@@ -8,10 +8,9 @@ import { ProductCard } from '../../components/product/ProductCard.tsx';
 import type { Product, ProductMedia } from '../../types/index.ts';
 
 interface ProductDetailPageProps { slug: string; navigate: (to: string) => void; }
-const SELLER_WHATSAPP = '50955362378';
-
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navigate }) => {
-  const { currency, language, products } = useStore();
+  const { currency, language, products, settings } = useStore();
+  const sellerWhatsApp = (settings.whatsappPhone || '50955362378').replace(/\\D/g, '') || '50955362378';
   const [product, setProduct] = useState<Product | null>(null);
   const [media, setMedia] = useState<ProductMedia[]>([]);
   const [selected, setSelected] = useState(0);
@@ -82,7 +81,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   const available = product.totalStock > 0;
   const price = formatMoney(product.priceCents, currency, language);
   const message = `Bonjour, je suis intéressé(e) par le produit « ${product.name} » au prix affiché de ${price}. Est-il disponible ? Voici le lien : ${window.location.href}`;
-  const whatsappUrl = `https://wa.me/${SELLER_WHATSAPP}?text=${encodeURIComponent(message)}`;
+  const whatsappUrl = `https://wa.me/${sellerWhatsApp}?text=${encodeURIComponent(message)}`;
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-9 lg:px-8 lg:py-14">
