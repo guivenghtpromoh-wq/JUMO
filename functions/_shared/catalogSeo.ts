@@ -6,7 +6,7 @@ const SITEMAP_LIMIT = 50000;
 
 export interface ProductSeoRecord {
   slug: string;
-  name: string;
+  name?: string;
   subtitle?: string | null;
   description?: string | null;
   primary_image_url?: string | null;
@@ -114,8 +114,8 @@ export function buildProductJsonLd(product: ProductSeoRecord, canonicalUrl: stri
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: product.name,
-    description: product.description || product.subtitle || product.name,
+    name: product.name || 'Produit JUMO',
+    description: product.description || product.subtitle || product.name || 'Produit du catalogue JUMO',
     ...(product.primary_image_url ? { image: [product.primary_image_url] } : {}),
     ...(product.brand?.name ? { brand: { '@type': 'Brand', name: product.brand.name } } : {}),
     ...(product.category?.name ? { category: product.category.name } : {}),
