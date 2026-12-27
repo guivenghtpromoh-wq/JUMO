@@ -43,7 +43,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   if (loading) return <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-12 lg:grid-cols-2"><Skeleton className="aspect-square" /><div className="space-y-4"><Skeleton className="h-8 w-1/3" /><Skeleton className="h-12 w-3/4" /><Skeleton className="h-28 w-full" /></div></div>;
   if (!product) return <div className="mx-auto max-w-3xl px-4 py-24 text-center"><h1 className="text-3xl font-extrabold text-white">Produit introuvable</h1><p className="mt-3 text-sm text-[#A5ABB0]">Ce produit n'est plus disponible dans le catalogue.</p><Button className="mt-6" onClick={() => navigate('/catalogue')}>Retour aux produits</Button></div>;
 
-  const images = media.length ? media : product.primaryImageUrl ? [{ id: 'primary', productId: product.id, kind: 'image' as const, url: product.primaryImageUrl, sortOrder: 0 }] : [];
+  const images = media.length ? media : product.primaryImageUrl ? [{ id: 'primary', productId: product.id, kind: 'image' as const, url: product.primaryImageUrl, alt: product.name, sortOrder: 0 }] : [];
   const activeImage = images[selected] || images[0];
   const available = product.status === 'published' && product.totalStock > 0;
   const price = formatMoney(product.priceCents, currency, language);
