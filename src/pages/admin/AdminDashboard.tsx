@@ -3,64 +3,58 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
-import { formatDate, formatMoney, ORDER_STATUS_LABELS } from '../../lib/format.ts';
-import {
-  listAllOrders,
-  listAllUsers,
-  listProducts,
-  listProductVariants,
-} from '../../services/firestoreService.ts';
-import { Skeleton, useToast } from '../../components/ui/Primitives.tsx';
-import type { Order, Product, ProductVariant, UserProfile } from '../../types/index.ts';
+import { formatDate } from '../../lib/format.ts';
+import { listCategories, listProducts } from '../../services/firestoreService.ts';
+import { Button, Skeleton } from '../../components/ui/Primitives.tsx';
+import type { Category, Product } from '../../types/index.ts';
 
 interface AdminDashboardProps {
   navigate: (to: string) => void;
 }
 
+const CHART_COLORS = ['#C8FF3D', '#4BBF83', '#E5B64A', '#6E9FE8', '#B18AE6', '#E58A83'];
+
+function timestampValue(value: Product['createdAt']): number {
+  if (!value) return 0;
+  if (typeof value.toMillis === 'function') return value.toMillis();
+  if (typeof value.toDate === 'function') return value.toDate().getTime();
+  return 0;
+}
+
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
-  const { currency, language } = useStore();
-  const toast = useToast();
-
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [customers, setCustomers] = useState<UserProfile[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [lowStockAlerts, setLowStockAlerts] = useState<{ productName: string; variant: ProductVariant }[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useSeo({ title: 'Tableau de bord Admin — JUMO', description: 'Statistiques réelles de la boutique JUMO.' });
+  useSeo({
+    title: 'Vue d’ensemble — Administration JUMO',
+    description: 'État réel du catalogue et des produits JUMO.',
+  });
 
   const load = async () => {
     setLoading(true);
+    setError(null);
     try {
-      const [ords, users, prods] = await Promise.all([
-        listAllOrders(200),
-        listAllUsers(200),
+      const [productRows, categoryRows] = await Promise.all([
         listProducts(true, 150),
+        listCategories(true),
       ]);
-      setOrders(ords);
-      setCustomers(users);
-      setProducts(prods);
-
-      const alerts: { productName: string; variant: ProductVariant }[] = [];
-      for (const p of prods.slice(0, 25)) {
-        const vars = await listProductVariants(p.id);
-        for (const v of vars) {
-          if (v.stockQuantity <= v.lowStockThreshold) {
-            alerts.push({ productName: p.name, variant: v });
-          }
-        }
-      }
-      setLowStockAlerts(alerts);
-    } catch (err) {
-      console.error('Dashboard fetch error:', err);
-      toast.push('Erreur de chargement des statistiques.', 'error');
+      setProducts(productRows);
+      setCategories(categoryRows);
+    } catch (loadError) {
+      console.error('Admin catalogue dashboard load failed:', loadError);
+      setError('Impossible de charger les données du catalogue. Vérifiez la connexion puis réessayez.');
     } finally {
       setLoading(false);
     }
@@ -70,219 +64,209 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
     void load();
   }, []);
 
-  const paidOrders = useMemo(
-    () => orders.filter((o) => o.paymentStatus === 'paid' || o.status === 'delivered'),
-    [orders],
+  const stats = useMemo(() => {
+    const published = products.filter((product) => product.status === 'published').length;
+    const drafts = products.filter((product) => product.status === 'draft').length;
+    const archived = products.filter((product) => product.status === 'archived').length;
+    const withPhoto = products.filter((product) => Boolean(product.primaryImageUrl)).length;
+    const totalStock = products.reduce((sum, product) => sum + Math.max(0, Number(product.totalStock) || 0), 0);
+    return {
+      total: products.length,
+      published,
+      drafts,
+      archived,
+      withPhoto,
+      withoutPhoto: products.length - withPhoto,
+      totalStock,
+    };
+  }, [products]);
+
+  const statusData = useMemo(() => [
+    { name: 'Publiés', value: stats.published },
+    { name: 'Brouillons', value: stats.drafts },
+    { name: 'Archivés', value: stats.archived },
+  ].filter((item) => item.value > 0), [stats]);
+
+  const imageData = useMemo(() => [
+    { name: 'Avec photo principale', value: stats.withPhoto },
+    { name: 'Sans photo principale', value: stats.withoutPhoto },
+  ].filter((item) => item.value > 0), [stats]);
+
+  const categoryData = useMemo(() => {
+    const known = categories.map((category) => ({
+      name: category.name,
+      products: products.filter((product) => product.categoryId === category.id).length,
+    }));
+    const knownIds = new Set(categories.map((category) => category.id));
+    const unassigned = products.filter((product) => !knownIds.has(product.categoryId));
+    if (unassigned.length > 0) known.push({ name: 'Autres / sans catégorie', products: unassigned.length });
+    return known.filter((item) => item.products > 0).sort((a, b) => b.products - a.products).slice(0, 8);
+  }, [categories, products]);
+
+  const recentProducts = useMemo(
+    () => [...products].sort((a, b) => timestampValue(b.createdAt) - timestampValue(a.createdAt)).slice(0, 6),
+    [products],
   );
-
-  const revenueCents = useMemo(
-    () => paidOrders.reduce((s, o) => s + o.totalCents, 0),
-    [paidOrders],
-  );
-
-  const avgOrderCents = paidOrders.length > 0 ? Math.round(revenueCents / paidOrders.length) : 0;
-
-  // Real revenue grouped by date (last 14 days present or empty state)
-  const chartData = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const o of orders) {
-      if (o.status === 'cancelled' || o.status === 'refunded') continue;
-      const d = o.createdAt?.toDate ? o.createdAt.toDate() : null;
-      if (!d) continue;
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      map.set(key, (map.get(key) || 0) + o.totalCents / 100);
-    }
-    return Array.from(map.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-14)
-      .map(([day, total]) => ({ day: day.slice(5), total: Number(total.toFixed(2)) }));
-  }, [orders]);
-
-  const topProducts = useMemo(() => {
-    const map = new Map<string, { name: string; qty: number; revCents: number }>();
-    for (const o of orders) {
-      if (o.status === 'cancelled' || o.status === 'refunded') continue;
-      for (const item of o.items) {
-        const cur = map.get(item.productId) || { name: item.productName, qty: 0, revCents: 0 };
-        cur.qty += item.quantity;
-        cur.revCents += item.unitPriceCents * item.quantity;
-        map.set(item.productId, cur);
-      }
-    }
-    return Array.from(map.values()).sort((a, b) => b.qty - a.qty).slice(0, 5);
-  }, [orders]);
 
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-32 rounded-2xl" />)}
         </div>
-        <Skeleton className="h-72" />
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <Skeleton className="h-80 rounded-2xl" />
+          <Skeleton className="h-80 rounded-2xl" />
+        </div>
       </div>
     );
   }
 
+  const kpis = [
+    { label: 'Produits au catalogue', value: stats.total, note: 'Tous les statuts' },
+    { label: 'Produits publiés', value: stats.published, note: 'Visibles sur le site public' },
+    { label: 'À compléter', value: stats.drafts, note: 'Brouillons à vérifier' },
+    { label: 'Stock déclaré', value: stats.totalStock, note: 'Unités selon les variantes' },
+  ];
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="space-y-7 sm:space-y-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#F5F5F5]">Tableau de bord</h1>
-          <p className="text-sm text-[#A5ABB0] mt-1">
-            Toutes les mesures proviennent en direct de la base Firestore.
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#C8FF3D]">Administration JUMO</p>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Vue d’ensemble</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#A5ABB0]">
+            Suivi du catalogue, de la publication et des informations produits. Aucun chiffre de vente ou de revenu n’est estimé ici.
           </p>
         </div>
-      </div>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => navigate('/admin/produits')}>Gérer les produits</Button>
+          <Button variant="secondary" onClick={() => navigate('/admin/stocks')}>Voir les stocks</Button>
+        </div>
+      </header>
 
-      {/* Real KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: 'Chiffre d’affaires encaissé', value: formatMoney(revenueCents, currency, language), note: `${paidOrders.length} commande(s) payée(s)` },
-          { label: 'Commandes totales', value: String(orders.length), note: `${orders.filter((o) => o.status === 'pending_payment').length} en attente` },
-          { label: 'Clients enregistrés', value: String(customers.length), note: 'Comptes vérifiés' },
-          { label: 'Panier moyen (encaissé)', value: formatMoney(avgOrderCents, currency, language), note: `${products.length} produit(s) au catalogue` },
-        ].map((kpi) => (
-          <div key={kpi.label} className="bg-[#202429] border border-[#343A40] rounded-lg p-5">
-            <div className="text-xs text-[#A5ABB0]">{kpi.label}</div>
-            <div className="text-2xl font-bold text-[#F5F5F5] mt-2 tabular-nums">{kpi.value}</div>
-            <div className="text-xs text-[#A5ABB0] mt-1">{kpi.note}</div>
+      {error && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#E35D5B]/30 bg-[#E35D5B]/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-[#F5F5F5]">{error}</p>
+          <Button variant="secondary" size="sm" onClick={() => void load()}>Réessayer</Button>
+        </div>
+      )}
+
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicateurs du catalogue">
+        {kpis.map((item, index) => (
+          <div key={item.label} className="rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-medium text-[#A5ABB0]">{item.label}</p>
+              <span className={`h-2 w-2 rounded-full ${index === 1 ? 'bg-[#C8FF3D]' : index === 2 ? 'bg-[#E5B64A]' : 'bg-[#4BBF83]'}`} />
+            </div>
+            <p className="mt-3 text-3xl font-extrabold tabular-nums tracking-tight text-white">{item.value.toLocaleString('fr-HT')}</p>
+            <p className="mt-1 text-xs text-[#7F8991]">{item.note}</p>
           </div>
         ))}
-      </div>
+      </section>
 
-      {/* Chart + Low Stock Alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-[#202429] border border-[#343A40] rounded-lg p-6">
-          <h2 className="text-base font-bold text-[#F5F5F5] mb-4">Évolution des commandes ({currency})</h2>
-          {chartData.length === 0 ? (
-            <div className="h-60 flex items-center justify-center text-sm text-[#A5ABB0] border border-dashed border-[#343A40] rounded-md">
-              Aucune vente enregistrée pour le moment. Les données apparaîtront dès la première commande réelle.
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-base font-bold text-white">État des publications</h2>
+              <p className="mt-1 text-xs text-[#7F8991]">Répartition réelle des produits enregistrés.</p>
             </div>
+            <span className="text-xs font-semibold tabular-nums text-[#A5ABB0]">{stats.total} au total</span>
+          </div>
+          {statusData.length === 0 ? (
+            <div className="flex h-64 items-center justify-center text-center text-sm text-[#8E989F]">Aucun produit enregistré.</div>
           ) : (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#343A40" vertical={false} />
-                  <XAxis dataKey="day" stroke="#A5ABB0" fontSize={12} />
-                  <YAxis stroke="#A5ABB0" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#101214',
-                      borderColor: '#343A40',
-                      color: '#F5F5F5',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="total" fill="#C8FF3D" radius={[4, 4, 0, 0]} />
-                </BarChart>
+                <PieChart>
+                  <Pie data={statusData} dataKey="value" nameKey="name" innerRadius={62} outerRadius={94} paddingAngle={4} stroke="none">
+                    {statusData.map((entry, index) => <Cell key={entry.name} fill={CHART_COLORS[index]} />)}
+                  </Pie>
+                  <Tooltip contentStyle={{ backgroundColor: '#101214', borderColor: '#343A40', color: '#F5F5F5', borderRadius: 10 }} />
+                  <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: 12, color: '#A5ABB0' }} />
+                </PieChart>
               </ResponsiveContainer>
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-4 bg-[#202429] border border-[#343A40] rounded-lg p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#F5F5F5]">Alertes de stock</h2>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/stocks')}
-              className="text-xs text-[#C8FF3D] hover:underline cursor-pointer"
-            >
-              Gérer
-            </button>
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6">
+          <div>
+            <h2 className="text-base font-bold text-white">Produits par catégorie</h2>
+            <p className="mt-1 text-xs text-[#7F8991]">Les catégories sans produit ne sont pas représentées.</p>
           </div>
-          {lowStockAlerts.length === 0 ? (
-            <p className="text-sm text-[#A5ABB0]">Aucune variante sous le seuil d’alerte.</p>
+          {categoryData.length === 0 ? (
+            <div className="flex h-64 items-center justify-center text-center text-sm text-[#8E989F]">Aucune catégorie avec produit à afficher.</div>
           ) : (
-            <ul className="space-y-3 text-sm">
-              {lowStockAlerts.slice(0, 6).map((a) => (
-                <li key={a.variant.id} className="flex items-center justify-between gap-2 pb-2 border-b border-[#343A40]/60">
-                  <div className="min-w-0">
-                    <div className="text-[#F5F5F5] font-medium truncate">{a.productName}</div>
-                    <div className="text-xs text-[#A5ABB0] truncate">
-                      {a.variant.formatLabel} · {a.variant.flavorLabel}
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-[#E35D5B] tabular-nums shrink-0">
-                    {a.variant.stockQuantity} rest.
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-
-      {/* Recent Orders + Top Products */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-[#202429] border border-[#343A40] rounded-lg p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-[#F5F5F5]">Commandes récentes</h2>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/commandes')}
-              className="text-xs text-[#C8FF3D] hover:underline cursor-pointer"
-            >
-              Voir toutes
-            </button>
-          </div>
-          {orders.length === 0 ? (
-            <p className="text-sm text-[#A5ABB0]">Aucune commande enregistrée.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left border-collapse min-w-[500px]">
-                <thead>
-                  <tr className="border-b border-[#343A40] text-xs text-[#A5ABB0]">
-                    <th className="py-2 pr-3 font-medium">Référence</th>
-                    <th className="py-2 px-3 font-medium">Client</th>
-                    <th className="py-2 px-3 font-medium">Statut</th>
-                    <th className="py-2 px-3 font-medium">Date</th>
-                    <th className="py-2 pl-3 font-medium text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.slice(0, 6).map((o) => {
-                    const st = ORDER_STATUS_LABELS[o.status] || { fr: o.status, en: o.status, tone: '' };
-                    return (
-                      <tr key={o.id} className="border-b border-[#343A40]/50 last:border-b-0">
-                        <td className="py-3 pr-3 font-medium tabular-nums">{o.orderNumber}</td>
-                        <td className="py-3 px-3 text-[#A5ABB0]">{o.customerName}</td>
-                        <td className={`py-3 px-3 text-xs font-medium ${st.tone}`}>{st[language]}</td>
-                        <td className="py-3 px-3 text-xs text-[#A5ABB0] tabular-nums">{formatDate(o.createdAt, language)}</td>
-                        <td className="py-3 pl-3 text-right font-semibold tabular-nums">
-                          {formatMoney(o.totalCents, o.currency, language)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={categoryData} layout="vertical" margin={{ top: 8, right: 12, bottom: 4, left: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#343A40" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} stroke="#7F8991" fontSize={11} />
+                  <YAxis type="category" dataKey="name" width={112} stroke="#A5ABB0" fontSize={11} tickLine={false} />
+                  <Tooltip contentStyle={{ backgroundColor: '#101214', borderColor: '#343A40', color: '#F5F5F5', borderRadius: 10 }} />
+                  <Bar dataKey="products" name="Produits" fill="#C8FF3D" radius={[0, 6, 6, 0]} maxBarSize={22} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           )}
         </div>
+      </section>
 
-        <div className="lg:col-span-4 bg-[#202429] border border-[#343A40] rounded-lg p-6">
-          <h2 className="text-base font-bold text-[#F5F5F5] mb-4">Produits les plus commandés</h2>
-          {topProducts.length === 0 ? (
-            <p className="text-sm text-[#A5ABB0]">Aucune vente enregistrée.</p>
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6 xl:col-span-1">
+          <h2 className="text-base font-bold text-white">Couverture photo</h2>
+          <p className="mt-1 text-xs text-[#7F8991]">Produits disposant d’une photo principale.</p>
+          {imageData.length === 0 ? (
+            <div className="flex h-56 items-center justify-center text-center text-sm text-[#8E989F]">Aucun produit à analyser.</div>
           ) : (
-            <ul className="space-y-3 text-sm">
-              {topProducts.map((tp) => (
-                <li key={tp.name} className="flex items-center justify-between gap-3 pb-2 border-b border-[#343A40]/50">
-                  <div className="min-w-0">
-                    <div className="font-medium text-[#F5F5F5] truncate">{tp.name}</div>
-                    <div className="text-xs text-[#A5ABB0] tabular-nums">{tp.qty} unité(s)</div>
-                  </div>
-                  <span className="font-semibold tabular-nums shrink-0">
-                    {formatMoney(tp.revCents, currency, language)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={imageData} dataKey="value" nameKey="name" innerRadius={58} outerRadius={82} paddingAngle={4} stroke="none">
+                      {imageData.map((entry, index) => <Cell key={entry.name} fill={index === 0 ? '#4BBF83' : '#E5B64A'} />)}
+                    </Pie>
+                    <Tooltip contentStyle={{ backgroundColor: '#101214', borderColor: '#343A40', color: '#F5F5F5', borderRadius: 10 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-center">
+                <div><p className="text-xl font-bold text-[#4BBF83] tabular-nums">{stats.withPhoto}</p><p className="text-[11px] text-[#8E989F]">Avec photo</p></div>
+                <div><p className="text-xl font-bold text-[#E5B64A] tabular-nums">{stats.withoutPhoto}</p><p className="text-[11px] text-[#8E989F]">Sans photo</p></div>
+              </div>
+            </>
           )}
         </div>
-      </div>
+
+        <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-5 sm:p-6 xl:col-span-2">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-white">Produits récemment ajoutés</h2>
+              <p className="mt-1 text-xs text-[#7F8991]">Les dernières fiches enregistrées dans le catalogue.</p>
+            </div>
+            <button type="button" onClick={() => navigate('/admin/produits')} className="shrink-0 text-xs font-semibold text-[#C8FF3D] hover:underline">Tout voir</button>
+          </div>
+          {recentProducts.length === 0 ? (
+            <div className="flex h-44 items-center justify-center text-center text-sm text-[#8E989F]">Aucun produit enregistré. Ajoutez la première fiche pour commencer.</div>
+          ) : (
+            <div className="mt-4 divide-y divide-white/[0.06]">
+              {recentProducts.map((product) => (
+                <div key={product.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">{product.name}</p>
+                    <p className="mt-1 text-xs text-[#7F8991]">{product.categoryName || 'Sans catégorie'} · {product.createdAt ? formatDate(product.createdAt, 'fr', true) : 'Date non renseignée'}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${product.status === 'published' ? 'bg-[#4BBF83]/10 text-[#4BBF83]' : product.status === 'draft' ? 'bg-[#E5B64A]/10 text-[#E5B64A]' : 'bg-white/10 text-[#A5ABB0]'}`}>
+                    {product.status === 'published' ? 'Publié' : product.status === 'draft' ? 'Brouillon' : 'Archivé'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 };
