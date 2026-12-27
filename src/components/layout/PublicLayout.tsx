@@ -154,7 +154,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
         <div className="mx-auto grid max-w-[1320px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
           <div className="space-y-4">
             <JumoLogo variant="horizontal" tone="dark-bg" height={27} />
-            <p className="max-w-xs text-sm leading-6 text-[#A5ABB0]">{settings.tagline || 'Fuel Your Potential.'} Découvrez les produits JUMO et contactez directement le vendeur pour toute question ou disponibilité.</p>
+            <p className="max-w-xs text-sm leading-6 text-[#A5ABB0]">{settings.tagline || 'Catalogue de nutrition sportive.'} Découvrez les produits JUMO et contactez directement le vendeur pour toute question ou disponibilité.</p>
           </div>
           <div>
             <h2 className="mb-4 text-sm font-bold text-white">Explorer</h2>
