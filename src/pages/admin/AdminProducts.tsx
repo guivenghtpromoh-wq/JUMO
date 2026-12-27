@@ -334,6 +334,15 @@ export const AdminProducts: React.FC = () => {
     const [vars, meds] = await Promise.all([listProductVariants(p.id), listProductMedia(p.id)]);
     setVariants(vars);
     setMediaList(meds);
+    const firstImage = meds.find((media) => media.kind === 'image');
+    if (!p.primaryImageUrl && firstImage) {
+      const { id, createdAt, updatedAt, ...productData } = p;
+      await saveProduct(id, { ...productData, primaryImageUrl: firstImage.url }, false);
+      const updatedProduct = { ...p, primaryImageUrl: firstImage.url };
+      setManageProd(updatedProduct);
+      setProducts((current) => current.map((product) => product.id === id ? updatedProduct : product));
+      await refreshCatalog();
+    }
   };
 
   const handleAddVariant = async (e: React.FormEvent) => {
