@@ -85,6 +85,76 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName }) =
           }
         });
         product.add(model);
+
+        // Printed JUMO wrap label: generated locally as a crisp canvas texture.
+        const labelCanvas = document.createElement('canvas');
+        labelCanvas.width = 2048;
+        labelCanvas.height = 1024;
+        const ctx = labelCanvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#080b08';
+          ctx.fillRect(0, 0, 2048, 1024);
+          ctx.fillStyle = '#c8ff3d';
+          ctx.fillRect(0, 0, 2048, 30);
+          ctx.fillRect(0, 994, 2048, 30);
+          ctx.strokeStyle = '#c8ff3d';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(28, 28, 1992, 968);
+          ctx.fillStyle = '#c8ff3d';
+          ctx.font = '900 110px Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('JUMO', 1024, 190);
+          ctx.fillStyle = '#f4f5f2';
+          ctx.font = '700 34px Arial, sans-serif';
+          ctx.letterSpacing = '12px';
+          ctx.fillText('SPORTS NUTRITION', 1024, 245);
+          ctx.fillStyle = '#f4f5f2';
+          ctx.font = '900 190px Arial, sans-serif';
+          ctx.letterSpacing = '2px';
+          ctx.fillText('WHEY', 1024, 465);
+          ctx.font = '900 120px Arial, sans-serif';
+          ctx.fillText('PROTEIN', 1024, 590);
+          ctx.fillStyle = '#c8ff3d';
+          ctx.fillRect(560, 625, 928, 82);
+          ctx.fillStyle = '#080b08';
+          ctx.font = '900 48px Arial, sans-serif';
+          ctx.fillText('PREMIUM PROTEIN POWDER', 1024, 683);
+          ctx.fillStyle = '#f4f5f2';
+          ctx.font = '700 34px Arial, sans-serif';
+          ctx.fillText('TRAIN HARD  •  RECOVER STRONG', 1024, 790);
+          ctx.strokeStyle = '#657044';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(180, 840); ctx.lineTo(1868, 840); ctx.stroke();
+          ctx.fillStyle = '#c8ff3d';
+          ctx.font = '700 30px Arial, sans-serif';
+          ctx.fillText('FLAVOR: __________________', 1024, 910);
+          ctx.fillStyle = '#c8ff3d';
+          ctx.font = '700 26px Arial, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('JUMO • SPORTS SERIES', 90, 930);
+          ctx.textAlign = 'right';
+          ctx.fillText('NET WT: ______', 1958, 930);
+        }
+        const labelTexture = new THREE.CanvasTexture(labelCanvas);
+        labelTexture.colorSpace = THREE.SRGBColorSpace;
+        labelTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        const printedWrap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.895, 0.895, 0.84, 160, 1, true),
+          new THREE.MeshStandardMaterial({
+            map: labelTexture,
+            roughness: 0.72,
+            metalness: 0.04,
+            side: THREE.DoubleSide,
+            transparent: false,
+            depthWrite: false,
+          })
+        );
+        printedWrap.rotation.y = Math.PI / 2;
+        printedWrap.position.y = -0.02;
+        printedWrap.renderOrder = 2;
+        product.add(printedWrap);
+
         product.rotation.y = -0.42;
         product.rotation.x = -0.035;
 
