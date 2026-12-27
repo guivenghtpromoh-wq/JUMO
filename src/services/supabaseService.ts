@@ -32,7 +32,7 @@ export async function writeAuditLog(entry: { actorUid: string; actorEmail?: stri
   fail(error);
 }
 export async function listAuditLogs(max = 50): Promise<AuditLog[]> {
-  const { data, error } = await supabase.from('audit_logs').select('*').order('created_at',{ascending:false}).limit(max);
+  const { data, error } = await supabase.from('audit_logs').select('*,category:categories(name),brand:brands(name)').order('created_at',{ascending:false}).limit(max);
   fail(error); return rows<AuditLog>(data);
 }
 export async function listCategories(includeInactive = false): Promise<Category[]> {
