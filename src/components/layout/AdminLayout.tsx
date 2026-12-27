@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { JumoLogo } from '../../icons/JumoLogo.tsx';
 import {
   AnalyticsIcon,
@@ -29,6 +29,42 @@ const ADMIN_NAV = [
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, children }) => {
   const { firebaseUser, authReady, isAdmin, signIn, signOut } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = document.getElementById('jumo-admin-menu');
+    const focusable = panel
+      ? Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      : [];
+    document.body.style.overflow = 'hidden';
+    focusable[0]?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setDrawerOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [drawerOpen]);
 
   if (!authReady) {
     return (
@@ -83,7 +119,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
   const currentNav = ADMIN_NAV.find((n) => (n.to === '/admin' ? pathname === '/admin' : pathname.startsWith(n.to))) || ADMIN_NAV[0];
 
   const SidebarContent = (
-    <div className="flex flex-col h-full bg-[#101214] border-r border-[#343A40]">
+    <div id="jumo-admin-menu" className="flex flex-col h-full bg-[#101214] border-r border-[#343A40]">
       <div className="h-16 px-5 flex items-center justify-between border-b border-[#343A40]">
         <button type="button" onClick={() => navigate('/admin')} className="cursor-pointer">
           <JumoLogo variant="horizontal" tone="dark-bg" height={22} />
@@ -109,7 +145,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
                 setDrawerOpen(false);
                 navigate(to);
               }}
-              className={`w-full h-11 px-3.5 rounded-md flex items-center gap-3 text-sm font-medium transition-colors cursor-pointer ${
+              aria-current={active ? 'page' : undefined}
+              className={`w-full min-h-11 px-3.5 rounded-md flex items-center gap-3 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8FF3D] ${
                 active
                   ? 'bg-[#C8FF3D] text-[#101214]'
                   : 'text-[#A5ABB0] hover:text-[#F5F5F5] hover:bg-[#202429]'
@@ -148,9 +185,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
       <aside className="hidden lg:block w-60 shrink-0 sticky top-0 h-screen">{SidebarContent}</aside>
 
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/75" onClick={() => setDrawerOpen(false)} />
-          <div className="relative w-64 max-w-[85vw] h-full jumo-drawer">{SidebarContent}</div>
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <button type="button" aria-label="Fermer le menu" onClick={() => setDrawerOpen(false)} className="fixed inset-0 bg-black/75" />
+          <div className="relative h-full w-64 max-w-[85vw] jumo-drawer shadow-2xl">{SidebarContent}</div>
         </div>
       )}
 
@@ -161,7 +198,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Ouvrir le menu administration"
-              className="lg:hidden w-10 h-10 -ml-2 inline-flex items-center justify-center rounded-md text-[#F5F5F5] hover:bg-[#202429] cursor-pointer"
+              aria-expanded={drawerOpen}
+              aria-controls="jumo-admin-menu"
+              className="lg:hidden -ml-2 inline-flex h-11 w-11 items-center justify-center rounded-md text-[#F5F5F5] hover:bg-[#202429] focus-visible:outline-2 focus-visible:outline-[#C8FF3D] cursor-pointer"
             >
               <MenuIcon size={20} />
             </button>
