@@ -18,6 +18,15 @@ interface StockRow {
   variant: ProductVariant;
 }
 
+const MOVEMENT_LABELS: Record<InventoryReason, string> = {
+  restock: 'Réapprovisionnement',
+  manual_adjustment: 'Ajustement manuel',
+  order_reserved: 'Réservation de commande',
+  order_cancelled: 'Annulation de commande',
+  return: 'Retour',
+  damaged: 'Produit endommagé',
+};
+
 export const AdminInventory: React.FC = () => {
   const { firebaseUser } = useAuth();
   const { language, refreshCatalog } = useStore();
@@ -173,7 +182,26 @@ export const AdminInventory: React.FC = () => {
         {movements.length === 0 ? (
           <p className="text-sm text-[#A5ABB0]">Aucun mouvement enregistré pour le moment.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="space-y-2 md:hidden">
+            {movements.map((movement) => (
+              <article key={movement.id} className="rounded-xl border border-[#343A40] bg-[#101214]/60 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">{movement.productName || movement.productId}</p>
+                    <p className="mt-1 text-[11px] text-[#8E989F]">{movement.sku} · {formatDate(movement.createdAt, language, true)}</p>
+                  </div>
+                  <span className={`shrink-0 text-sm font-bold tabular-nums ${movement.delta >= 0 ? 'text-[#4BBF83]' : 'text-[#E35D5B]'}`}>
+                    {movement.delta >= 0 ? `+${movement.delta}` : movement.delta}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-[#8E989F]">
+                  <span>{MOVEMENT_LABELS[movement.reason]}</span>
+                  <span className="tabular-nums">{movement.previousQty} → {movement.newQty}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-xs text-left border-collapse min-w-[640px]">
               <thead>
                 <tr className="border-b border-[#343A40] text-[#A5ABB0]">
@@ -185,15 +213,15 @@ export const AdminInventory: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {movements.map((m) => (
-                  <tr key={m.id} className="border-b border-[#343A40]/50 last:border-b-0">
-                    <td className="py-2.5 pr-3 text-[#A5ABB0] tabular-nums">{formatDate(m.createdAt, language, true)}</td>
-                    <td className="py-2.5 px-3 text-[#F5F5F5]">{m.productName || m.productId} ({m.sku})</td>
-                    <td className="py-2.5 px-3 text-[#A5ABB0]">{m.reason}</td>
-                    <td className={`py-2.5 px-3 text-right font-bold tabular-nums ${m.delta >= 0 ? 'text-[#38B879]' : 'text-[#E35D5B]'}`}>
-                      {m.delta >= 0 ? `+${m.delta}` : m.delta}
+                {movements.map((movement) => (
+                  <tr key={movement.id} className="border-b border-[#343A40]/50 last:border-b-0">
+                    <td className="py-2.5 pr-3 text-[#A5ABB0] tabular-nums">{formatDate(movement.createdAt, language, true)}</td>
+                    <td className="py-2.5 px-3 text-[#F5F5F5]">{movement.productName || movement.productId} ({movement.sku})</td>
+                    <td className="py-2.5 px-3 text-[#A5ABB0]">{MOVEMENT_LABELS[movement.reason]}</td>
+                    <td className={`py-2.5 px-3 text-right font-bold tabular-nums ${movement.delta >= 0 ? 'text-[#38B879]' : 'text-[#E35D5B]'}`}>
+                      {movement.delta >= 0 ? `+${movement.delta}` : movement.delta}
                     </td>
-                    <td className="py-2.5 pl-3 text-right tabular-nums">{m.previousQty} → {m.newQty}</td>
+                    <td className="py-2.5 pl-3 text-right tabular-nums">{movement.previousQty} → {movement.newQty}</td>
                   </tr>
                 ))}
               </tbody>
