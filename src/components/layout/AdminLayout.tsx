@@ -27,7 +27,7 @@ const ADMIN_NAV = [
 ];
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, children }) => {
-  const { firebaseUser, authReady, isAdmin, signIn, signOut } = useAuth();
+  const { supabaseUser, authReady, isAdmin, signIn, signOut } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -74,7 +74,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
     );
   }
 
-  if (!firebaseUser) {
+  if (!supabaseUser) {
     return (
       <div className="min-h-screen bg-[#101214] flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-[#202429] border border-[#343A40] rounded-lg p-8 text-center space-y-5">
@@ -84,7 +84,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
             Connectez-vous avec votre compte administrateur autorisé pour accéder à la gestion de la boutique.
           </p>
           <Button className="w-full" onClick={() => void signIn()}>
-            Se connecter avec Google
+            Recevoir un lien de connexion sécurisé
           </Button>
           <Button variant="ghost" className="w-full" onClick={() => navigate('/')}>
             Retour à la boutique
@@ -100,7 +100,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
         <div className="max-w-md w-full bg-[#202429] border border-[#E35D5B]/50 rounded-lg p-8 text-center space-y-4">
           <h1 className="text-xl font-bold text-[#F5F5F5]">Accès refusé</h1>
           <p className="text-sm text-[#A5ABB0]">
-            Le compte <strong className="text-[#F5F5F5]">{firebaseUser.email}</strong> ne dispose pas des droits
+            Le compte <strong className="text-[#F5F5F5]">{supabaseUser.email}</strong> ne dispose pas des droits
             administrateur pour cet espace.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 justify-center pt-2">
@@ -211,7 +211,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ pathname, navigate, ch
             </div>
           </div>
           <span className="hidden sm:inline text-xs text-[#A5ABB0] truncate max-w-[220px]">
-            {firebaseUser.email}
+            {supabaseUser.email}
           </span>
         </header>
 
