@@ -161,8 +161,9 @@ service cloud.firestore {
         && data.brandId is string && data.brandId.size() >= 1 && data.brandId.size() <= 128
         && isOptionalString(data, 'brandName', 80)
         && data.status is string && data.status in ['draft', 'published', 'archived']
-        && data.priceCents is int && data.priceCents >= 0 && data.priceCents <= 100000000
+        && data.priceCents is int && data.priceCents >= 1 && data.priceCents <= 100000000
         && isOptionalInt(data, 'compareAtCents', 0, 100000000)
+        && (!('compareAtCents' in data) || data.compareAtCents > data.priceCents)
         && data.proteinGramsPerServing is number && data.proteinGramsPerServing >= 0 && data.proteinGramsPerServing <= 200
         && data.servingSizeGrams is number && data.servingSizeGrams >= 1 && data.servingSizeGrams <= 500
         && isOptionalInt(data, 'servingsCount', 0, 1000)
@@ -202,8 +203,9 @@ service cloud.firestore {
         && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 64
         && data.formatLabel is string && data.formatLabel.size() >= 1 && data.formatLabel.size() <= 60
         && data.flavorLabel is string && data.flavorLabel.size() >= 1 && data.flavorLabel.size() <= 60
-        && data.priceCents is int && data.priceCents >= 0 && data.priceCents <= 100000000
+        && data.priceCents is int && data.priceCents >= 1 && data.priceCents <= 100000000
         && isOptionalInt(data, 'compareAtCents', 0, 100000000)
+        && (!('compareAtCents' in data) || data.compareAtCents > data.priceCents)
         && data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 1000000
         && data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 10000
         && isOptionalString(data, 'batchNumber', 60)
@@ -348,7 +350,7 @@ service cloud.firestore {
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
         && isOptionalString(data, 'description', 240)
         && isOptionalString(data, 'delayLabel', 80)
-        && data.priceCents is int && data.priceCents >= 0 && data.priceCents <= 10000000
+        && data.priceCents is int && data.priceCents >= 1 && data.priceCents <= 10000000
         && isOptionalInt(data, 'freeThresholdCents', 0, 100000000)
         && data.isActive is bool
         && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000;
