@@ -4,13 +4,14 @@ import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
 import { formatDate } from '../../lib/format.ts';
 import {
+  adjustProductStock,
   adjustVariantStock,
   listInventoryMovements,
   listProducts,
   listProductVariants,
 } from '../../services/supabaseService.ts';
 import { Button, Input, Modal, Select, Skeleton, useToast } from '../../components/ui/Primitives.tsx';
-import type { InventoryMovement, InventoryReason, ProductVariant } from '../../types/index.ts';
+import type { InventoryMovement, InventoryReason, Product, ProductVariant } from '../../types/index.ts';
 
 interface StockRow {
   productId: string;
@@ -33,6 +34,8 @@ export const AdminInventory: React.FC = () => {
   const toast = useToast();
 
   const [rows, setRows] = useState<StockRow[]>([]);
+  const [standaloneProducts, setStandaloneProducts] = useState<Product[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [movements, setMovements] = useState<InventoryMovement[]>([]);
   const [selected, setSelected] = useState<StockRow | null>(null);
   const [delta, setDelta] = useState('');
@@ -62,6 +65,8 @@ export const AdminInventory: React.FC = () => {
         }
       }
       setRows(allRows);
+      const productsWithVariants = new Set(allRows.map((row) => row.productId));
+      setStandaloneProducts(prods.filter((product) => !productsWithVariants.has(product.id)));
       setMovements(movs);
     } catch {
       toast.push('Erreur de chargement des stocks.', 'error');
@@ -74,9 +79,9 @@ export const AdminInventory: React.FC = () => {
     void load();
   }, []);
 
-  const totalUnits = rows.reduce((sum, row) => sum + row.variant.stockQuantity, 0);
-  const lowStockCount = rows.filter((row) => row.variant.stockQuantity <= row.variant.lowStockThreshold).length;
-  const outOfStockCount = rows.filter((row) => row.variant.stockQuantity === 0).length;
+  const totalUnits = rows.reduce((sum, row) => sum + row.variant.stockQuantity, 0) + standaloneProducts.reduce((sum, product) => sum + Math.max(0, product.totalStock), 0);
+  const lowStockCount = rows.filter((row) => row.variant.stockQuantity <= row.variant.lowStockThreshold).length + standaloneProducts.filter((product) => product.totalStock > 0 && product.totalStock <= 2).length;
+  const outOfStockCount = rows.filter((row) => row.variant.stockQuantity === 0).length + standaloneProducts.filter((product) => product.totalStock === 0).length;
 
   const handleAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,6 +115,35 @@ export const AdminInventory: React.FC = () => {
     }
   };
 
+  const handleAdjustProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProduct || !supabaseUser) return;
+    const d = Math.round(Number(delta));
+    if (!Number.isFinite(d) || d === 0) {
+      toast.push('Indiquez une quantité non nulle (positive ou négative).', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      await adjustProductStock({
+        productId: selectedProduct.id,
+        delta: d,
+        reason,
+        note: note.trim() || undefined,
+        actorUid: supabaseUser.id,
+      });
+      setSelectedProduct(null);
+      setDelta('');
+      setNote('');
+      await Promise.all([load(), refreshCatalog()]);
+      toast.push('Stock du produit ajusté et historisé.', 'success');
+    } catch (err) {
+      toast.push(err instanceof Error ? err.message : 'Ajustement refusé.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       <div>
@@ -124,6 +158,30 @@ export const AdminInventory: React.FC = () => {
         <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes à surveiller</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E5B64A]">{loading ? '…' : lowStockCount}</p></div>
         <div className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4"><p className="text-xs text-[#8E989F]">Variantes épuisées</p><p className="mt-2 text-2xl font-extrabold tabular-nums text-[#E35D5B]">{loading ? '…' : outOfStockCount}</p></div>
       </div>
+
+      {standaloneProducts.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-base font-bold text-white">Produits sans variantes</h2>
+            <p className="mt-1 text-xs text-[#8E989F]">Stock global géré directement sur la fiche produit.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {standaloneProducts.map((product) => (
+              <article key={product.id} className="rounded-2xl border border-[#343A40] bg-[#191D21] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="truncate text-sm font-bold text-white">{product.name}</h3>
+                  <span className={product.totalStock > 0 ? 'rounded-full bg-[#4BBF83]/10 px-2.5 py-1 text-xs font-bold text-[#4BBF83]' : 'rounded-full bg-[#E35D5B]/10 px-2.5 py-1 text-xs font-bold text-[#E35D5B]'}>
+                    {product.totalStock} unité{product.totalStock > 1 ? 's' : ''}
+                  </span>
+                </div>
+                <Button block size="sm" variant="secondary" className="mt-4" onClick={() => { setSelectedProduct(product); setDelta(''); setNote(''); }}>
+                  Ajuster le stock
+                </Button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-3 md:hidden">
         {loading ? <Skeleton className="h-28 rounded-2xl" /> : rows.map((row) => {
@@ -248,6 +306,29 @@ export const AdminInventory: React.FC = () => {
           </>
         )}
       </section>
+
+      <Modal
+        open={Boolean(selectedProduct)}
+        onClose={() => setSelectedProduct(null)}
+        title={selectedProduct ? `Ajuster le stock — ${selectedProduct.name}` : ''}
+      >
+        {selectedProduct && (
+          <form onSubmit={handleAdjustProduct} className="space-y-4">
+            <p className="text-sm text-[#A5ABB0]">
+              Stock actuel : <strong className="text-white tabular-nums">{selectedProduct.totalStock}</strong>
+            </p>
+            <Input label="Variation (+ ajout / - retrait)" type="number" step="1" placeholder="Ex. 5 ou -2" value={delta} onChange={(e) => setDelta(e.target.value)} required />
+            <Select label="Motif" value={reason} onChange={(e) => setReason(e.target.value as InventoryReason)}>
+              <option value="restock">Réapprovisionnement</option>
+              <option value="manual_adjustment">Ajustement manuel</option>
+              <option value="return">Retour client</option>
+              <option value="damaged">Produit endommagé</option>
+            </Select>
+            <Input label="Note (optionnel)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <Button type="submit" loading={saving}>Valider l’ajustement</Button>
+          </form>
+        )}
+      </Modal>
 
       <Modal
         open={Boolean(selected)}
