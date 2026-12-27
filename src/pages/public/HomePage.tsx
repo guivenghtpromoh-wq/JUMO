@@ -19,6 +19,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   useSeo({
     title: 'JUMO — Découvrez nos produits',
     description: 'Découvrez les produits JUMO, consultez les prix et contactez directement le vendeur sur WhatsApp pour vérifier la disponibilité.',
+    canonicalUrl: 'https://jumo-vitrine.pages.dev/',
   });
 
   const visibleCategories = categories;
