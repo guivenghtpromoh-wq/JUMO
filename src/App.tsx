@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AuthProvider } from './hooks/useAuth.tsx';
 import { StoreProvider } from './hooks/useStore.tsx';
 import { useRouter } from './hooks/useRouter.ts';
+import { useAuth } from './hooks/useAuth.tsx';
 import { Button, ErrorBoundary, ToastProvider } from './components/ui/Primitives.tsx';
 import { PublicLayout } from './components/layout/PublicLayout.tsx';
 import { AdminLayout } from './components/layout/AdminLayout.tsx';
@@ -18,6 +19,20 @@ import { AdminSettings } from './pages/admin/AdminModules.tsx';
 
 function AppRouter() {
   const { route, navigate } = useRouter();
+  const { authReady, isAdmin } = useAuth();
+
+  useEffect(() => {
+    if (!authReady || !isAdmin || route.pathname !== '/') return;
+    try {
+      if (window.localStorage.getItem('jumo_admin_login_pending') === '1') {
+        window.localStorage.removeItem('jumo_admin_login_pending');
+        navigate('/admin', true);
+      }
+    } catch {
+      // The explicit /admin redirect remains the primary authentication path.
+    }
+  }, [authReady, isAdmin, route.pathname, navigate]);
+
   const path = route.pathname.replace(/\/+$/, '') || '/';
 
   if (path === '/admin' || path.startsWith('/admin/')) {
