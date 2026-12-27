@@ -1,46 +1,47 @@
-# JUMO — Supabase Security Specification
+# JUMO — Security Specification
 
-## 1. Single backend
-- Supabase is the only application data and identity provider.
-- Supabase Auth handles the private administrator session through a verified email magic link.
-- Supabase Postgres stores catalogue, variants, inventory, settings, contact messages and audit events.
-- Supabase Storage stores product images and videos in the `jumo-product-media` bucket.
-- No Firebase, Firestore, Firebase Storage, Filebase, or client-side privileged key is used.
+## 1. Application architecture
+- Supabase is the sole provider for application identity, PostgreSQL data and product media.
+- Cloudflare Pages serves the public storefront and administration frontend.
+- Cloudflare Worker `jumo-api` proxies media requests to the Supabase Edge Function.
+- No Firebase or Firestore service is used by the active `refonte-site-vitrine` application.
+- The public frontend contains only the Supabase publishable key. Secret and service-role keys must remain in server-side Supabase secrets and must never be committed.
 
-## 2. Administrator identity
-- The only authorized administrator email is `guivenghtpromo@gmail.com`.
-- The application sends a Supabase Auth magic link only for this fixed address.
-- RLS evaluates the signed Supabase JWT email through `public.jumo_is_admin()`.
-- Media Edge Function independently validates the bearer token with `supabase.auth.getUser(token)`, then checks the same email and a confirmed email timestamp.
-- The Supabase secret/service-role key is restricted to the Edge Function environment. It must never be bundled into the browser application.
-- Public account registration and customer account workflows are not part of the storefront.
+## 2. Administrator authentication
+- The initial administrator account is created only through a single-use, expiring bootstrap activation token.
+- The administrator signs in through Supabase Auth and must complete TOTP multi-factor authentication.
+- Sensitive administration operations require an authenticated, confirmed account with JWT assurance level `aal2`.
+- Authorization uses trusted `app_metadata` and the configured administrator identity; user-editable profile metadata must never grant administrator access.
+- Bootstrap tokens, passwords, TOTP secrets and recovery codes must never be stored in source control, logs or public documentation.
 
 ## 3. Database access
-- RLS is enabled on all nine public tables: `categories`, `brands`, `products`, `product_variants`, `product_media`, `inventory_movements`, `store_settings`, `contact_messages`, and `audit_logs`.
-- Visitors can read active categories and brands, published products, their variants and media, and public store settings.
-- Only the authorized administrator can create, update, or delete catalogue, inventory, settings, and audit data.
-- Visitors can insert contact messages only with status `new`; reading and managing messages is administrator-only.
-- Draft and archived products are not visible to visitors.
-- Stock changes use the `jumo_adjust_variant_stock` SQL function, which checks the admin identity, locks the variant row, prevents negative stock, writes an inventory movement, and updates the product stock total atomically.
+- Row Level Security is enabled on every exposed application table.
+- Public visitors may read only active public catalogue data and public store settings.
+- Public visitors may create contact messages only through the explicitly permitted insert policy; they cannot read or manage private messages.
+- Only an authorized administrator at `aal2` may modify catalogue, inventory, settings and audit data.
+- Stock updates use a database function that checks administrator authorization, prevents negative stock and records inventory movements atomically.
+- No fake or demo catalogue data may be written to production.
 
 ## 4. Product media
-- The `jumo-product-media` bucket is public-read and limited to 50 MiB per object.
-- Accepted formats: JPEG, PNG, WebP, GIF, MP4, WebM and QuickTime.
-- Upload and deletion are mediated by the `jumo-media` Edge Function.
-- The function verifies the Supabase Auth user, validates file type and signature, checks size and product path, and uses a server-only secret for Storage writes.
-- No browser-side upload or delete policy grants public write access.
+- The `jumo-product-media` bucket is public-read; public-read access is intentional for published product media.
+- Upload and deletion are mediated by the `jumo-media` Edge Function and require administrator authentication at `aal2`.
+- The Edge Function accepts browser requests only from `https://jumo-vitrine.pages.dev`.
+- The function validates the media MIME type, file signature, file size and product object path before writing or deleting.
+- Storage writes use a server-only Supabase secret. No browser-side policy may grant public upload or delete access.
+- The Cloudflare Worker applies its own exact-origin allowlist and proxies only the media routes.
 
-## 5. Data integrity
-- Product and variant IDs are sanitized before database operations.
-- Product deletion cascades to its variants, media metadata and inventory history.
-- Storage objects are removed through the Edge Function when media or products are deleted.
-- No fictitious products, brands, or categories are seeded.
-- Store defaults are HTG, French, and the configured JUMO WhatsApp contact.
-- Production data is never replaced by demo or seed catalogue data.
+## 5. Repository and deployment
+- Never commit `.env`, credentials, access tokens, private keys, bootstrap activation links or TOTP material.
+- `.env.example` may contain variable names and empty placeholders only.
+- Frontend publishable keys and public project identifiers are not substitutes for server secrets; database security must rely on RLS and server-side authorization.
+- Production deployment is performed through Cloudflare Pages and Cloudflare Workers. The active work branch is `refonte-site-vitrine`; do not deploy or merge unrelated legacy code from `main` without review.
+- Before release, inspect the complete commit history and GitHub secret-scanning alerts, not only the latest file versions.
 
-## 6. Release validation
-- Run dependency installation, TypeScript checks and production build.
-- Verify public catalogue reads and administrator-only writes.
-- Verify upload, public retrieval and deletion of an image and video.
-- Verify negative stock changes are rejected and successful changes are audited.
-- Check Supabase security, performance and health advisors before production deployment.
+## 6. Required release checks
+- Run dependency installation, TypeScript checks and a production build.
+- Verify anonymous visitors cannot modify protected tables or upload/delete media.
+- Verify an administrator with `aal2` can perform permitted actions and an administrator at `aal1` is denied.
+- Verify upload, public retrieval and deletion for supported image and video formats.
+- Verify invalid MIME/signature, oversized files, invalid paths and disallowed origins are rejected.
+- Verify stock cannot become negative and successful adjustments are audited.
+- Review Supabase security/performance advisors, Cloudflare security settings and GitHub dependency/secret alerts before production release.
