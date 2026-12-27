@@ -1,4 +1,5 @@
 import React from 'react';
+import { Whey3DShowcase } from '../../components/product/Whey3DShowcase.tsx';
 import { ArrowIcon } from '../../icons/JumoIcons.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
@@ -47,38 +48,32 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               <span>Nutrition & compléments</span><span>Équipements & vêtements</span><span>Contact direct</span>
             </div>
           </div>
-          <div className="relative mx-auto w-full max-w-[610px] jumo-enter">
+          <div className="relative mx-auto w-full max-w-[610px] jumo-hero-stagger">
             <div className="absolute -inset-4 rounded-[34px] border border-[#C8FF3D]/15 rotate-3" />
-            <div className="relative aspect-[5/5.2] overflow-hidden rounded-[28px] border border-white/10 bg-[#191D21] shadow-2xl">
-              {presentationProduct ? (
-                <ImageWithFallback
-                  src={presentationProduct.primaryImageUrl}
-                  alt={presentationProduct.name}
-                  className="h-full w-full object-contain p-7 sm:p-10"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_42%,rgba(200,255,61,0.12),transparent_48%),linear-gradient(145deg,#202429,#101214)]">
-                  <div className="max-w-xs px-8 text-center">
-                    <div className="mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-3xl border border-[#C8FF3D]/30 bg-[#C8FF3D]/10 text-4xl font-black text-[#C8FF3D]">J</div>
-                    <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#C8FF3D]">JUMO</p>
-                    <p className="mt-3 text-sm leading-6 text-[#A5ABB0]">La photo du premier produit publié apparaîtra ici.</p>
+            {presentationProduct?.productType === 'nutrition' && presentationProduct.primaryImageUrl ? (
+              <Whey3DShowcase productName={presentationProduct.name} imageUrl={presentationProduct.primaryImageUrl} />
+            ) : (
+              <div className="relative aspect-[5/5.2] overflow-hidden rounded-[28px] border border-white/10 bg-[#191D21] shadow-2xl">
+                {presentationProduct ? <ImageWithFallback src={presentationProduct.primaryImageUrl} alt={presentationProduct.name} className="h-full w-full object-contain p-7 sm:p-10" /> : (
+                  <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_42%,rgba(200,255,61,0.12),transparent_48%),linear-gradient(145deg,#202429,#101214)]">
+                    <div className="max-w-xs px-8 text-center">
+                      <div className="mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-3xl border border-[#C8FF3D]/30 bg-[#C8FF3D]/10 text-4xl font-black text-[#C8FF3D]">J</div>
+                      <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#C8FF3D]">JUMO</p>
+                      <p className="mt-3 text-sm leading-6 text-[#A5ABB0]">Les nouveautés publiées apparaîtront ici.</p>
+                    </div>
                   </div>
+                )}
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent p-6 pt-24">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D]">{presentationProduct ? 'Produit présenté' : 'Catalogue officiel'}</p>
+                  <p className="mt-2 text-2xl font-extrabold text-white">{presentationProduct ? presentationProduct.name : 'Produits publiés par le vendeur.'}</p>
                 </div>
-              )}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent p-6 pt-24">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D]">
-                  {presentationProduct ? 'Produit présenté' : 'Catalogue officiel'}
-                </p>
-                <p className="mt-2 text-2xl font-extrabold text-white">
-                  {presentationProduct ? presentationProduct.name : 'Uniquement les produits publiés par le vendeur.'}
-                </p>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <section className="jumo-scroll-reveal mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#C8FF3D]">Parcourir</p><h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Explorer par catégorie</h2><p className="mt-2 text-sm text-[#929BA3]">Trouvez rapidement ce que vous recherchez.</p></div>
           <button onClick={() => navigate('/catalogue')} className="hidden text-sm font-bold text-[#C8FF3D] hover:underline sm:block">Tout voir →</button>
@@ -94,7 +89,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         </div> : <p className="rounded-xl border border-dashed border-white/10 px-5 py-8 text-sm text-[#929BA3]">Les familles de produits seront affichées ici dès leur configuration par l’administrateur.</p>}
       </section>
 
-      <section className="border-y border-white/5 bg-[#0B0D0F] py-16 lg:py-20">
+      <section className="jumo-scroll-reveal border-y border-white/5 bg-[#0B0D0F] py-16 lg:py-20">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
           <div className="mb-8 flex items-end justify-between gap-4"><div><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#C8FF3D]">À découvrir</p><h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Notre sélection</h2></div><button onClick={() => navigate('/catalogue')} className="text-sm font-bold text-[#C8FF3D] hover:underline">Voir le catalogue →</button></div>
           {loadingCatalog ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0,1,2,3].map((item) => <Skeleton key={item} className="h-[390px]" />)}</div> :
@@ -104,7 +99,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <section className="jumo-scroll-reveal mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="relative overflow-hidden rounded-[28px] border border-[#C8FF3D]/20 bg-[#191D21] p-8 sm:p-12">
           <div className="pointer-events-none absolute -right-10 -top-20 h-72 w-72 rounded-full bg-[#C8FF3D]/10 blur-[90px]" />
           <div className="relative max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D]">Besoin d'un renseignement ?</p><h2 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Équipez votre entraînement avec JUMO.</h2><p className="mt-4 text-sm leading-6 text-[#A5ABB0]">Une question sur une protéine, une taille, une pointure ou un accessoire ? Le vendeur vous répond directement sur WhatsApp.</p><a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-7 inline-flex h-12 items-center rounded-lg bg-[#C8FF3D] px-6 text-sm font-extrabold text-[#101214] transition-all hover:-translate-y-0.5 hover:bg-[#d8ff70]">Contacter sur WhatsApp <span className="ml-3">↗</span></a></div>

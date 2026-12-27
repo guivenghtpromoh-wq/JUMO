@@ -216,3 +216,30 @@
   .jumo-category-card::after { display: none; }
   .jumo-category-card img, .jumo-interactive { transition: none !important; }
 }
+
+
+/* Interactive CSS 3D product viewer and scroll-driven storefront motion. */
+.jumo-whey-showcase { perspective: 1100px; isolation: isolate; }
+.jumo-whey-glow { background: radial-gradient(ellipse at 50% 42%, rgba(200,255,61,.13), transparent 52%), linear-gradient(145deg,#20262A,#101315 72%); }
+.jumo-whey-ring { top: 11%; left: 12%; transform: rotateX(68deg) rotateZ(-18deg); box-shadow: 0 0 45px rgba(200,255,61,.035); animation: jumoWheyOrbit 24s linear infinite; }
+.jumo-whey-ring-secondary { top: 20%; left: 21%; animation-duration: 32s; animation-direction: reverse; }
+.jumo-whey-floor { left: 20%; background: radial-gradient(ellipse,rgba(0,0,0,.78),transparent 70%); filter: blur(9px); }
+.jumo-whey-interaction { perspective: 1000px; }
+.jumo-whey-object { position: relative; width: min(65%, 300px); height: 76%; max-height: 390px; transform-style: preserve-3d; animation: jumoWheyTurn 18s linear infinite; transition: filter 400ms ease; filter: drop-shadow(0 24px 26px rgba(0,0,0,.48)); }
+.jumo-whey-object.is-dragging { animation-play-state: paused; }
+.jumo-whey-front-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid rgba(255,255,255,.16); border-radius: 26px 26px 22px 22px; background: linear-gradient(105deg,#171B1E 0%,#30383D 12%,#14181B 28%,#242B2F 76%,#0D1012 100%); backface-visibility: hidden; transform: translateZ(34px); }
+.jumo-whey-front-face::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgba(255,255,255,.18),transparent 20%,transparent 76%,rgba(0,0,0,.26)); pointer-events:none; z-index:2; }
+.jumo-whey-front-face img { width:100%; height:100%; object-fit:contain; padding:7px; user-select:none; -webkit-user-drag:none; }
+.jumo-whey-back-face { position:absolute; inset:0; border:1px solid rgba(255,255,255,.1); border-radius:25px; background:linear-gradient(90deg,#111518,#333B40 48%,#111518); transform:rotateY(180deg) translateZ(34px); backface-visibility:hidden; }
+.jumo-whey-side-face { position:absolute; top:0; width:68px; height:100%; background:linear-gradient(90deg,#0B0E10,#586167 48%,#111518); border:1px solid rgba(255,255,255,.1); backface-visibility:hidden; }
+.jumo-whey-side-left { left:-34px; transform:rotateY(-90deg); border-radius:22px 0 0 22px; }
+.jumo-whey-side-right { right:-34px; transform:rotateY(90deg); border-radius:0 22px 22px 0; }
+.jumo-whey-interaction:focus-visible { outline:2px solid #C8FF3D; outline-offset:8px; }
+@keyframes jumoWheyTurn { from { transform:rotateX(-4deg) rotateY(-18deg); } to { transform:rotateX(-4deg) rotateY(342deg); } }
+@keyframes jumoWheyOrbit { from { transform:rotateX(68deg) rotateZ(0deg); } to { transform:rotateX(68deg) rotateZ(360deg); } }
+.jumo-scroll-reveal { animation: jumoScrollReveal linear both; animation-timeline: view(); animation-range: entry 0% entry 34%; }
+@keyframes jumoScrollReveal { from { opacity:0; transform:translateY(44px) scale(.985); filter:blur(5px); } to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); } }
+@media (max-width: 639px) { .jumo-whey-object { width:64%; height:70%; } .jumo-whey-side-face { width:48px; } .jumo-whey-side-left { left:-24px; } .jumo-whey-side-right { right:-24px; } }
+@media (prefers-reduced-motion: reduce) {
+  .jumo-whey-ring,.jumo-whey-object,.jumo-scroll-reveal { animation:none !important; }
+}
