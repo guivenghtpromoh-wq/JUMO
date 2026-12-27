@@ -58,14 +58,16 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
     subtitle: 'Informations sur les données utilisées lors de votre visite.',
     sections: [
       { h: 'Préférences locales', p: 'Le site peut enregistrer dans le stockage local de votre navigateur votre préférence de langue et les recherches récentes, afin de faciliter votre navigation.' },
+      { h: 'Publicités Google AdSense', p: 'Si les annonces Google AdSense sont activées, Google et ses partenaires peuvent utiliser des cookies ou technologies similaires pour diffuser, mesurer et limiter la répétition des publicités. Ces technologies peuvent traiter des informations liées au navigateur, à l’appareil et à l’utilisation du site. Les annonces ne sont chargées que lorsque la configuration AdSense est activée. Vous pouvez consulter les règles de confidentialité et les paramètres publicitaires de Google pour gérer les choix proposés.' },
       { h: 'Contact WhatsApp', p: 'Lorsque vous choisissez de contacter le vendeur, vous êtes redirigé vers WhatsApp. Les informations que vous transmettez dans cette conversation sont alors traitées par WhatsApp selon ses propres conditions et règles de confidentialité.' },
     ],
   },
   cookies: {
     title: 'Politique des cookies',
-    subtitle: 'Stockage local utilisé pour faciliter la navigation.',
+    subtitle: 'Stockage local et technologies publicitaires utilisés pour faciliter la navigation.',
     sections: [
       { h: 'Préférences et recherches', p: 'JUMO peut utiliser le stockage local du navigateur pour mémoriser la langue choisie et les recherches récentes. Vous pouvez effacer ces données depuis les paramètres de votre navigateur.' },
+      { h: 'Cookies publicitaires', p: 'Lorsque Google AdSense est activé, Google et ses partenaires peuvent utiliser des cookies ou technologies similaires pour diffuser et mesurer les annonces, prévenir la fraude et limiter leur répétition. Les options de personnalisation et de confidentialité sont proposées par Google selon votre région. Pour les visiteurs de l’Espace économique européen, du Royaume-Uni ou de la Suisse, une plateforme de gestion du consentement conforme aux exigences Google doit être configurée avant la diffusion des annonces.' },
     ],
   },
 };

@@ -4,6 +4,7 @@ import { CloseIcon, MenuIcon, SearchIcon } from '../../icons/JumoIcons.tsx';
 import { useAuth } from '../../hooks/useAuth.tsx';
 import { useStore } from '../../hooks/useStore.tsx';
 import { UI_COPY } from '../../lib/format.ts';
+import { AdSenseFooter } from '../ads/AdSenseFooter.tsx';
 
 interface PublicLayoutProps {
   pathname: string;
@@ -149,6 +150,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
       )}
 
       <main className="flex-1">{children}</main>
+      <AdSenseFooter />
 
       <footer className="mt-20 border-t border-[#343A40] bg-[#0B0D0F]">
         <div className="mx-auto grid max-w-[1320px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
