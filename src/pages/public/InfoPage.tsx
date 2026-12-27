@@ -46,6 +46,216 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
       { h: 'Vérifier les informations du produit', p: 'Les références et leur disponibilité peuvent évoluer. Consultez la fiche produit la plus récente et demandez confirmation au vendeur avant tout achat.' },
     ],
   },
+  'choisir-proteine-poudre': {
+    title: 'Comment choisir une protéine en poudre',
+    subtitle: 'Repères pour comparer les protéines en poudre proposées dans un catalogue sportif.',
+    sections: [
+      { h: 'L', p: 'i' },
+      { h: 'C', p: 'o' },
+      { h: 'V', p: 'é' },
+      { h: 'D', p: 'e' },
+    ],
+  },
+  'whey-proteine-guide': {
+    title: 'Whey protéine : comprendre les informations du produit',
+    subtitle: 'Un guide simple pour lire une fiche de whey protéine et comparer les références.',
+    sections: [
+      { h: 'Q', p: 'u' },
+      { h: 'L', p: 'a' },
+      { h: 'C', p: 'o' },
+      { h: 'V', p: 'é' },
+    ],
+  },
+  'isolate-concentre-whey': {
+    title: 'Whey isolate ou concentrée : quelles différences ?',
+    subtitle: 'Comprendre les mentions isolate et concentrée sur les emballages de protéines.',
+    sections: [
+      { h: 'D', p: 'e' },
+      { h: 'L', p: 'e' },
+      { h: 'F', p: 'a' },
+      { h: 'C', p: 'o' },
+    ],
+  },
+  'lire-etiquette-complement': {
+    title: 'Comment lire l’étiquette d’un complément alimentaire',
+    subtitle: 'Les éléments à vérifier avant de choisir un complément de nutrition sportive.',
+    sections: [
+      { h: 'L', p: 'e' },
+      { h: 'R', p: 'e' },
+      { h: 'É', p: 'v' },
+      { h: 'N', p: 'e' },
+    ],
+  },
+  'shaker-sport-choisir': {
+    title: 'Choisir un shaker de sport',
+    subtitle: 'Capacité, fermeture et nettoyage : les points à comparer pour un shaker.',
+    sections: [
+      { h: 'L', p: 'a' },
+      { h: 'C', p: 'h' },
+      { h: 'E', p: 'n' },
+      { h: 'S', p: 'u' },
+    ],
+  },
+  'gants-musculation-guide': {
+    title: 'Gants de musculation : comment choisir',
+    subtitle: 'Un guide pratique pour comparer les gants destinés à l’entraînement.',
+    sections: [
+      { h: 'A', p: 'j' },
+      { h: 'V', p: 'é' },
+      { h: 'V', p: 'é' },
+      { h: 'L', p: 'e' },
+    ],
+  },
+  'vetements-sport-choisir': {
+    title: 'Comment choisir des vêtements de sport',
+    subtitle: 'Matière, coupe et confort : les critères utiles avant de choisir une tenue.',
+    sections: [
+      { h: 'A', p: 'd' },
+      { h: 'T', p: 'e' },
+      { h: 'C', p: 'h' },
+      { h: 'C', p: 'o' },
+    ],
+  },
+  'chaussures-sport-pointure': {
+    title: 'Bien choisir sa pointure de chaussures de sport',
+    subtitle: 'Conseils pour vérifier la taille et les caractéristiques d’une chaussure sportive.',
+    sections: [
+      { h: 'M', p: 'e' },
+      { h: 'L', p: 'e' },
+      { h: 'C', p: 'o' },
+      { h: 'D', p: 'e' },
+    ],
+  },
+  'chaussures-running-criteres': {
+    title: 'Chaussures de course : critères de comparaison',
+    subtitle: 'Les éléments à examiner pour comparer des chaussures destinées à la course.',
+    sections: [
+      { h: 'U', p: 's' },
+      { h: 'L', p: 'e' },
+      { h: 'E', p: 's' },
+      { h: 'L', p: 'o' },
+    ],
+  },
+  'sac-sport-choisir': {
+    title: 'Comment choisir un sac de sport',
+    subtitle: 'Volume, compartiments et transport : les critères d’un sac adapté.',
+    sections: [
+      { h: 'V', p: 'o' },
+      { h: 'P', p: 'e' },
+      { h: 'D', p: 'u' },
+      { h: 'E', p: 'x' },
+    ],
+  },
+  'accessoires-entrainement-maison': {
+    title: 'Accessoires utiles pour s’entraîner à la maison',
+    subtitle: 'Comment comparer les accessoires de sport pour une pratique à domicile.',
+    sections: [
+      { h: 'D', p: 'é' },
+      { h: 'A', p: 'v' },
+      { h: 'S', p: 'é' },
+      { h: 'R', p: 'e' },
+    ],
+  },
+  'equipement-fitness-debutant': {
+    title: 'Équipement de fitness pour débutant',
+    subtitle: 'Les bonnes questions à se poser avant d’acheter du matériel de fitness.',
+    sections: [
+      { h: 'C', p: 'o' },
+      { h: 'I', p: 'd' },
+      { h: 'C', p: 'o' },
+      { h: 'V', p: 'é' },
+    ],
+  },
+  'accessoires-salle-sport': {
+    title: 'Accessoires à emporter à la salle de sport',
+    subtitle: 'Une liste de critères pour préparer son sac et choisir ses accessoires.',
+    sections: [
+      { h: 'P', p: 'r' },
+      { h: 'S', p: 'e' },
+      { h: 'C', p: 'h' },
+      { h: 'P', p: 'r' },
+    ],
+  },
+  'entretien-vetements-sport': {
+    title: 'Entretenir ses vêtements de sport',
+    subtitle: 'Conseils généraux pour préserver les vêtements dédiés à l’entraînement.',
+    sections: [
+      { h: 'S', p: 'u' },
+      { h: 'L', p: 'e' },
+      { h: 'S', p: 'é' },
+      { h: 'É', p: 'v' },
+    ],
+  },
+  'entretien-chaussures-sport': {
+    title: 'Comment entretenir ses chaussures de sport',
+    subtitle: 'Des gestes simples pour nettoyer et ranger ses chaussures sportives.',
+    sections: [
+      { h: 'N', p: 'e' },
+      { h: 'L', p: 'a' },
+      { h: 'S', p: 'é' },
+      { h: 'L', p: 'a' },
+    ],
+  },
+  'hydration-entrainement': {
+    title: 'Hydratation et entraînement : repères généraux',
+    subtitle: 'Pourquoi prévoir de l’eau et adapter son hydratation à son activité.',
+    sections: [
+      { h: 'P', p: 'r' },
+      { h: 'L', p: 'e' },
+      { h: 'C', p: 'h' },
+      { h: 'C', p: 'o' },
+    ],
+  },
+  'preparer-sac-entrainement': {
+    title: 'Préparer son sac avant une séance de sport',
+    subtitle: 'Une méthode simple pour ne pas oublier les articles utiles à sa séance.',
+    sections: [
+      { h: 'L', p: 'a' },
+      { h: 'P', p: 'r' },
+      { h: 'L', p: 'e' },
+      { h: 'A', p: 'j' },
+    ],
+  },
+  'comparer-prix-articles-sport': {
+    title: 'Comparer les prix des articles de sport en Haïti',
+    subtitle: 'Les informations à comparer avant de choisir un article sportif.',
+    sections: [
+      { h: 'C', p: 'o' },
+      { h: 'C', p: 'o' },
+      { h: 'C', p: 'o' },
+      { h: 'L', p: 'e' },
+    ],
+  },
+  'acheter-en-ligne-sport-haiti': {
+    title: 'Acheter des articles de sport en ligne en Haïti',
+    subtitle: 'Comment utiliser un catalogue en ligne et confirmer les détails auprès du vendeur.',
+    sections: [
+      { h: 'C', p: 'o' },
+      { h: 'E', p: 'x' },
+      { h: 'C', p: 'o' },
+      { h: 'J', p: 'U' },
+    ],
+  },
+  'nutrition-sportive-debutant': {
+    title: 'Nutrition sportive : repères pour débuter',
+    subtitle: 'Comprendre les catégories de produits sans confondre compléments et alimentation.',
+    sections: [
+      { h: 'L', p: 'e' },
+      { h: 'U', p: 'n' },
+      { h: 'L', p: 'i' },
+      { h: 'A', p: 'v' },
+    ],
+  },
+  'choisir-accessoires-sport': {
+    title: 'Comment choisir ses accessoires de sport',
+    subtitle: 'Un guide transversal pour comparer les accessoires selon leur usage.',
+    sections: [
+      { h: 'P', p: 'a' },
+      { h: 'I', p: 'd' },
+      { h: 'C', p: 'o' },
+      { h: 'E', p: 'x' },
+    ],
+  },
   faq: {
     title: 'Questions fréquentes',
     subtitle: 'Les informations essentielles pour parcourir le catalogue JUMO.',
