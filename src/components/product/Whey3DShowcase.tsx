@@ -11,7 +11,7 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName, ima
   const [dragging, setDragging] = useState(false);
   const pointer = useRef<{ id: number; x: number; y: number; rotation: number; tilt: number } | null>(null);
 
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {\n    const step = event.shiftKey ? 30 : 12;\n    if (event.key === 'ArrowLeft') { event.preventDefault(); setRotation((value) => value - step); }\n    else if (event.key === 'ArrowRight') { event.preventDefault(); setRotation((value) => value + step); }\n    else if (event.key === 'ArrowUp') { event.preventDefault(); setTilt((value) => Math.max(-17, value - 4)); }\n    else if (event.key === 'ArrowDown') { event.preventDefault(); setTilt((value) => Math.min(17, value + 4)); }\n    else if (event.key === 'Home') { event.preventDefault(); setRotation(-18); setTilt(-4); }\n  };\n\n  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, rotation, tilt };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
