@@ -294,11 +294,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ params, navigate }) =>
         </div>
       </div>
 
-      {showFiltersMobile && (
-        <div id="catalog-mobile-filters" hidden={!showFiltersMobile} className="mb-6 rounded-2xl border border-[#343A40] bg-[#191D21] p-4 sm:p-5 lg:hidden">
-          {FilterControls}
-        </div>
-      )}
+      <div id="catalog-mobile-filters" hidden={!showFiltersMobile} className="mb-6 rounded-2xl border border-[#343A40] bg-[#191D21] p-4 sm:p-5 lg:hidden">
+        {FilterControls}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <aside className="sticky top-24 hidden rounded-2xl border border-[#343A40] bg-[#191D21] p-5 lg:col-span-3 lg:block">
