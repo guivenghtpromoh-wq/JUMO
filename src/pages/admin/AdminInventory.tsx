@@ -26,7 +26,7 @@ export const AdminInventory: React.FC = () => {
   const [rows, setRows] = useState<StockRow[]>([]);
   const [movements, setMovements] = useState<InventoryMovement[]>([]);
   const [selected, setSelected] = useState<StockRow | null>(null);
-  const [delta, setDelta] = useState('10');
+  const [delta, setDelta] = useState('');
   const [reason, setReason] = useState<InventoryReason>('restock');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -37,10 +37,17 @@ export const AdminInventory: React.FC = () => {
     try {
       const [prods, movs] = await Promise.all([listProducts(true, 150), listInventoryMovements(60)]);
       const allRows: StockRow[] = [];
-      for (const p of prods) {
-        const vars = await listProductVariants(p.id);
-        for (const v of vars) {
-          allRows.push({ productId: p.id, productName: p.name, variant: v });
+      for (let index = 0; index < prods.length; index += 10) {
+        const batch = await Promise.all(
+          prods.slice(index, index + 10).map(async (product) => ({
+            product,
+            variants: await listProductVariants(product.id),
+          })),
+        );
+        for (const { product, variants } of batch) {
+          for (const variant of variants) {
+            allRows.push({ productId: product.id, productName: product.name, variant });
+          }
         }
       }
       setRows(allRows);
@@ -75,6 +82,7 @@ export const AdminInventory: React.FC = () => {
         actorUid: firebaseUser.uid,
       });
       setSelected(null);
+      setDelta('');
       setNote('');
       await Promise.all([load(), refreshCatalog()]);
       toast.push('Stock ajusté et historisé.', 'success');
@@ -124,7 +132,7 @@ export const AdminInventory: React.FC = () => {
                   </td>
                   <td className="py-3 px-3 text-right text-xs text-[#A5ABB0] tabular-nums">{r.variant.lowStockThreshold}</td>
                   <td className="py-3 px-4 text-right">
-                    <Button variant="secondary" size="sm" onClick={() => setSelected(r)}>Ajuster</Button>
+                    <Button variant="secondary" size="sm" onClick={() => { setSelected(r); setDelta(''); setNote(''); }}>Ajuster</Button>
                   </td>
                 </tr>
               );
@@ -180,6 +188,8 @@ export const AdminInventory: React.FC = () => {
             <Input
               label="Variation (+ ajout / - retrait)"
               type="number"
+              step="1"
+              placeholder="Ex. 5 ou -2"
               value={delta}
               onChange={(e) => setDelta(e.target.value)}
               required
