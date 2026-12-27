@@ -203,7 +203,7 @@ export const AdminInventory: React.FC = () => {
                 {row.variant.batchNumber && <span>Lot : {row.variant.batchNumber}</span>}
                 {row.variant.expiryDate && <span>Expire : {row.variant.expiryDate}</span>}
               </div>
-              <Button block size="sm" variant="secondary" className="mt-4" onClick={() => { setSelected(row); setDelta(''); setNote(''); }}>Ajuster le stock</Button>
+              <Button size="sm" variant="secondary" className="mt-4 w-full" onClick={() => { setSelected(row); setDelta(''); setNote(''); }}>Ajuster le stock</Button>
             </article>
           );
         })}
