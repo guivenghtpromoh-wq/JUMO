@@ -19,14 +19,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug, navi
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setSelected(0);
+    setMedia([]);
     void (async () => {
       try {
         const result = await getProductByIdOrSlug(slug, false);
         if (!active) return;
         setProduct(result);
         if (result) {
-          const images = await listProductMedia(result.id);
-          if (active) setMedia(images.filter((item) => item.kind === 'image'));
+          try {
+            const images = await listProductMedia(result.id);
+            if (active) setMedia(images.filter((item) => item.kind === 'image'));
+          } catch (mediaError) {
+            console.error('Product media load failed:', mediaError);
+            if (active) setMedia([]);
+          }
         }
       } catch (error) {
         console.error('Product detail load failed:', error);
