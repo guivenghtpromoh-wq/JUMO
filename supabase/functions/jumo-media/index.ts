@@ -27,8 +27,8 @@ function validSignature(type:string,b:Uint8Array):boolean{
 }
 function getStorageClient(){
  const url=Deno.env.get("SUPABASE_URL");const keysRaw=Deno.env.get("SUPABASE_SECRET_KEYS");
- if(!url||!keysRaw)throw new Error("Supabase server credentials are unavailable.");
- const secret=(JSON.parse(keysRaw) as Record<string,string>).default;
+ if(!url)throw new Error("Supabase server URL is unavailable.");
+ const secret=(keysRaw ? (JSON.parse(keysRaw) as Record<string,string>).default : undefined) || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!secret)throw new Error("Supabase secret key is unavailable.");
  return createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
 }
@@ -36,7 +36,7 @@ Deno.serve(async(request:Request)=>{
  if(request.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
  if(request.method!=="POST"&&request.method!=="DELETE")return respond({error:"Méthode non autorisée."},405);
  if(!await verifyAdmin(request))return respond({error:"Accès administrateur refusé. Connectez-vous avec le compte autorisé."},401);
- let client;try{client=getStorageClient();}catch{return respond({error:"Le stockage Supabase n’est pas configuré."},503);}
+ let client: ReturnType<typeof getStorageClient>;try{client=getStorageClient();}catch{return respond({error:"Le stockage Supabase n’est pas configuré."},503);}
  const storage=client.storage.from(BUCKET);
  if(request.method==="POST"){
   let form:FormData;try{form=await request.formData();}catch{return respond({error:"Formulaire invalide."},400);}
