@@ -203,7 +203,7 @@ export const AdminSettings: React.FC = () => {
         slug,
         description: brandForm.description.trim() || undefined,
         isActive: brandForm.isActive,
-      });
+      }, !brandEditingId);
       await logAction(brandEditingId ? 'brand_updated' : 'brand_created', 'brand', brandEditingId || slug, brandForm.name.trim());
       await Promise.all([load(), refreshCatalog()]);
       resetBrandForm();
@@ -233,7 +233,7 @@ export const AdminSettings: React.FC = () => {
         slug: brand.slug,
         description: brand.description,
         isActive: !brand.isActive,
-      });
+      }, false);
       await logAction('brand_status_changed', 'brand', brand.id, brand.name);
       await Promise.all([load(), refreshCatalog()]);
       toast.push(brand.isActive ? 'Marque désactivée.' : 'Marque activée.', 'success');
