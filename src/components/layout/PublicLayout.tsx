@@ -17,7 +17,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
   const [menuOpen, setMenuOpen] = useState(false);
   const [announcementHidden, setAnnouncementHidden] = useState(false);
   const copy = UI_COPY[language];
-  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\\D/g, '') || '50955362378';
+  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\D/g, '') || '50955362378';
   const whatsappUrl = `https://wa.me/${whatsappNumber}`;
 
   useEffect(() => {
