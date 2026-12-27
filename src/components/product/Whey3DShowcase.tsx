@@ -5,7 +5,6 @@ interface Whey3DShowcaseProps {
   imageUrl?: string;
 }
 
-type ThreeModule = typeof import('three');
 
 export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -23,7 +22,7 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName }) =
       try {
         // Load Three.js as an ESM module so the storefront does not need a heavy bundled dependency.
         const moduleUrl = 'https://esm.sh/three@0.180.0';
-        const THREE = await import(/* @vite-ignore */ moduleUrl) as ThreeModule;
+        const THREE: any = await import(/* @vite-ignore */ moduleUrl);
         if (disposed || !canvasRef.current) return;
 
         const canvas = canvasRef.current;
@@ -220,6 +219,14 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName }) =
         let lastY = 0;
         let velocityX = 0;
         let velocityY = 0;
+        const keydown = (event: KeyboardEvent) => {
+          const step = event.shiftKey ? 0.32 : 0.14;
+          if (event.key === 'ArrowLeft') { event.preventDefault(); pot.rotation.y -= step; }
+          else if (event.key === 'ArrowRight') { event.preventDefault(); pot.rotation.y += step; }
+          else if (event.key === 'ArrowUp') { event.preventDefault(); pot.rotation.x = THREE.MathUtils.clamp(pot.rotation.x - 0.08, -0.42, 0.42); }
+          else if (event.key === 'ArrowDown') { event.preventDefault(); pot.rotation.x = THREE.MathUtils.clamp(pot.rotation.x + 0.08, -0.42, 0.42); }
+          else if (event.key === 'Home') { event.preventDefault(); pot.rotation.set(-0.045, -0.42, 0); }
+        };
         const down = (event: PointerEvent) => {
           pointerDown = true;
           lastX = event.clientX;
@@ -244,6 +251,7 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName }) =
           pointerDown = false;
           setDragging(false);
         };
+        canvas.addEventListener('keydown', keydown);
         canvas.addEventListener('pointerdown', down);
         canvas.addEventListener('pointermove', move);
         canvas.addEventListener('pointerup', up);
@@ -265,6 +273,7 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName }) =
         cleanup = () => {
           cancelAnimationFrame(frame);
           observer?.disconnect();
+          canvas.removeEventListener('keydown', keydown);
           canvas.removeEventListener('pointerdown', down);
           canvas.removeEventListener('pointermove', move);
           canvas.removeEventListener('pointerup', up);
@@ -294,15 +303,6 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName }) =
     };
   }, [productName]);
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home') {
-      event.preventDefault();
-      canvas.dispatchEvent(new KeyboardEvent('jumo-3d-control', { bubbles: true, detail: event.key } as KeyboardEventInit));
-    }
-  };
-
   return (
     <div className="relative mx-auto flex aspect-square w-full max-w-[560px] items-center justify-center">
       <canvas
@@ -311,7 +311,6 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName }) =
         role="img"
         aria-label={`Modèle 3D volumétrique du pot ${productName}. Faites glisser pour le tourner.`}
         tabIndex={0}
-        onKeyDown={onKeyDown}
         style={{ background: 'transparent', touchAction: 'pan-y' }}
       />
       {loadError && (
