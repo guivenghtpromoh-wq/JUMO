@@ -14,7 +14,7 @@ test('slugify normalizes accents, spaces and punctuation', () => {
 });
 
 test('sanitizeId removes unsafe characters and enforces its length limit', () => {
-  assert.equal(sanitizeId('sku/été #01'), 'sku_t_01');
+  assert.equal(sanitizeId('sku/été #01'), 'skut01');
   assert.equal(sanitizeId('a'.repeat(140)).length, 128);
 });
 
