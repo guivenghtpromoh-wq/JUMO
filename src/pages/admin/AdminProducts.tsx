@@ -409,10 +409,10 @@ export const AdminProducts: React.FC = () => {
   const handleDeleteMedia = async (m: ProductMedia) => {
     if (!manageProd) return;
     try {
-      await deleteProductMedia(manageProd.id, m.id);
-      if (m.url.startsWith('/api/media/')) {
+      if (m.url.startsWith('/api/media/') || m.url.includes('/storage/v1/object/public/')) {
         await deleteUploadedMedia(m.url);
       }
+      await deleteProductMedia(manageProd.id, m.id);
       const remaining = mediaList.filter((item) => item.id !== m.id);
       setMediaList(remaining);
       if (m.kind === 'image' && manageProd.primaryImageUrl === m.url) {
