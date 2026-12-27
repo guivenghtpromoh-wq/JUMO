@@ -13,7 +13,6 @@ import { useStore } from '../../hooks/useStore.tsx';
 import { useSeo } from '../../hooks/useSeo.ts';
 import { formatDate, formatMoney, ORDER_STATUS_LABELS } from '../../lib/format.ts';
 import {
-  initializeJumoCatalog,
   listAllOrders,
   listAllUsers,
   listProducts,
@@ -27,8 +26,7 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
-  const { firebaseUser } = useAuth();
-  const { currency, language, refreshCatalog, refreshSettings } = useStore();
+  const { currency, language } = useStore();
   const toast = useToast();
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -36,7 +34,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [lowStockAlerts, setLowStockAlerts] = useState<{ productName: string; variant: ProductVariant }[]>([]);
   const [loading, setLoading] = useState(true);
-  const [seeding, setSeeding] = useState(false);
 
   useSeo({ title: 'Tableau de bord Admin — JUMO', description: 'Statistiques réelles de la boutique JUMO.' });
 
@@ -116,21 +113,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
     return Array.from(map.values()).sort((a, b) => b.qty - a.qty).slice(0, 5);
   }, [orders]);
 
-  const handleInitCatalog = async () => {
-    if (!firebaseUser) return;
-    setSeeding(true);
-    try {
-      await initializeJumoCatalog(firebaseUser.uid, firebaseUser.email || undefined);
-      await Promise.all([refreshCatalog(), refreshSettings(), load()]);
-      toast.push('Catalogue JUMO initialisé avec succès.', 'success');
-    } catch (err) {
-      console.error(err);
-      toast.push('Échec de l’initialisation du catalogue.', 'error');
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="space-y-6">
@@ -151,11 +133,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ navigate }) => {
             Toutes les mesures proviennent en direct de la base Firestore.
           </p>
         </div>
-        {products.length === 0 && (
-          <Button loading={seeding} onClick={handleInitCatalog}>
-            Initialiser le catalogue JUMO
-          </Button>
-        )}
       </div>
 
       {/* Real KPI Grid */}
