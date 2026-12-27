@@ -80,7 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async () => {
     const { error } = await supabase.auth.signInWithOtp({
       email: ADMIN_EMAIL,
-      options: { emailRedirectTo: `${window.location.origin}/admin`, shouldCreateUser: true },
+      options: { emailRedirectTo: 'https://jumo-vitrine.pages.dev/admin', shouldCreateUser: true },
     });
     if (error) throw error;
     window.alert('Un lien de connexion sécurisé a été envoyé à votre adresse e-mail.');
