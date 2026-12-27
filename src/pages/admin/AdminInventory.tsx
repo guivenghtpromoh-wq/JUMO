@@ -174,7 +174,7 @@ export const AdminInventory: React.FC = () => {
                     {product.totalStock} unité{product.totalStock > 1 ? 's' : ''}
                   </span>
                 </div>
-                <Button block size="sm" variant="secondary" className="mt-4" onClick={() => { setSelectedProduct(product); setDelta(''); setNote(''); }}>
+                <Button size="sm" variant="secondary" className="mt-4 w-full" onClick={() => { setSelectedProduct(product); setDelta(''); setNote(''); }}>
                   Ajuster le stock
                 </Button>
               </article>
