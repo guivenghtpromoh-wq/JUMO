@@ -18,8 +18,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
     || availableProducts.find((product) => product.primaryImageUrl);
 
   useSeo({
-    title: 'JUMO — Nutrition et équipements sportifs',
-    description: 'Découvrez la nutrition sportive, les accessoires, les vêtements et les chaussures de sport JUMO.',
+    title: 'Articles de sport en Haïti | Nutrition, vêtements & équipements — JUMO',
+    description: 'Catalogue JUMO en Haïti : protéines, nutrition sportive, shakers, gants, vêtements, chaussures et équipements de sport. Prix en HTG, contact direct sur WhatsApp.',
     canonicalUrl: 'https://jumo-vitrine.pages.dev/',
   });
 
