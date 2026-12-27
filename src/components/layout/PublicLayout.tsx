@@ -156,6 +156,22 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ pathname, navigate, 
                 </button>
               ))}
             </div>
+            <div className="mt-6 border-t border-white/10 pt-5">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#7F8991]">Informations</h3>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-3 text-xs text-[#A5ABB0]">
+                {[
+                  ['FAQ', '/infos/faq'],
+                  ['Livraison', '/infos/livraison'],
+                  ['Retours', '/infos/retours'],
+                  ['Conditions', '/infos/cgv'],
+                  ['Confidentialité', '/infos/confidentialite'],
+                  ['Cookies', '/infos/cookies'],
+                  ['Contact', '/infos/contact'],
+                ].map(([label, to]) => (
+                  <button key={to} type="button" onClick={() => go(to)} className="text-left transition-colors hover:text-[#C8FF3D] focus-visible:outline-2 focus-visible:outline-[#C8FF3D]">{label}</button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
         <div className="border-t border-[#343A40] px-4 py-5 text-center text-xs text-[#6F777E]">© {new Date().getFullYear()} JUMO. Tous droits réservés.</div>
