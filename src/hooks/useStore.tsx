@@ -4,9 +4,8 @@ import {
   listBrands,
   listCategories,
   listProducts,
-  listShippingMethods,
 } from '../services/firestoreService.ts';
-import type { Brand, Category, Currency, Language, Product, ShippingMethod, StoreSettings } from '../types/index.ts';
+import type { Brand, Category, Currency, Language, Product, StoreSettings } from '../types/index.ts';
 
 interface StoreContextValue {
   settings: StoreSettings;
@@ -16,7 +15,6 @@ interface StoreContextValue {
   categories: Category[];
   brands: Brand[];
   products: Product[];
-  shippingMethods: ShippingMethod[];
   loadingCatalog: boolean;
   catalogError: string | null;
   refreshCatalog: () => Promise<void>;
@@ -51,7 +49,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
@@ -90,16 +87,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setLoadingCatalog(true);
     setCatalogError(null);
     try {
-      const [cats, brs, prods, ships] = await Promise.all([
+      const [cats, brs, prods] = await Promise.all([
         listCategories(false),
         listBrands(false),
         listProducts(false),
-        listShippingMethods(false),
       ]);
       setCategories(cats);
       setBrands(brs);
       setProducts(prods);
-      setShippingMethods(ships);
     } catch (err) {
       console.error('Catalog load error:', err);
       setCatalogError('Impossible de charger le catalogue pour le moment. Vérifiez votre connexion et réessayez.');
@@ -124,7 +119,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         categories,
         brands,
         products,
-        shippingMethods,
         loadingCatalog,
         catalogError,
         refreshCatalog,
