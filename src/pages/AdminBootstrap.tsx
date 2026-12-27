@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '../lib/supabase.ts';
 import { useAuth } from '../hooks/useAuth.tsx';
@@ -7,12 +7,13 @@ import { Button, Input } from '../components/ui/Primitives.tsx';
 
 const ADMIN_EMAIL = 'guivenghtpromo@gmail.com';
 
-type Step = 'password' | 'enroll' | 'challenge' | 'complete';
+type Step = 'password' | 'set-password' | 'enroll' | 'challenge' | 'complete';
 
 export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean) => void }> = ({ navigate }) => {
   const { refreshAssurance } = useAuth();
   const [email] = useState(ADMIN_EMAIL);
   const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [code, setCode] = useState('');
   const [factorId, setFactorId] = useState('');
   const [challengeId, setChallengeId] = useState('');
@@ -21,6 +22,14 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
   const [step, setStep] = useState<Step>('password');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getUser().then(({ data }) => {
+      if (active && data.user?.email?.toLowerCase() === ADMIN_EMAIL) setStep('set-password');
+    });
+    return () => { active = false; };
+  }, []);
 
   const beginAuthenticator = async () => {
     const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
@@ -44,6 +53,21 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
     setQrCode(enrollment.data.totp.qr_code);
     setSecret(enrollment.data.totp.secret);
     setStep('enroll');
+  };
+
+  const setInitialPassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    if (password.length < 12) { setError('Choisis un mot de passe d’au moins 12 caractères.'); return; }
+    if (password !== confirmation) { setError('Les deux mots de passe ne correspondent pas.'); return; }
+    setLoading(true);
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw updateError;
+      await beginAuthenticator();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Impossible de définir le mot de passe.');
+    } finally { setLoading(false); }
   };
 
   const signIn = async (event: React.FormEvent) => {
@@ -99,15 +123,25 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
         <JumoLogo variant="horizontal" tone="dark-bg" height={28} className="mx-auto mb-7" />
         <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#C8FF3D] text-center">Sécurité administrateur</p>
         <h1 className="mt-3 text-2xl font-bold text-center">
-          {step === 'password' ? 'Connexion administrateur' : step === 'enroll' ? 'Configurer Google Authenticator' : 'Vérification en deux étapes'}
+          {step === 'password' ? 'Connexion administrateur' : step === 'set-password' ? 'Définir ton mot de passe' : step === 'enroll' ? 'Configurer Google Authenticator' : 'Vérification en deux étapes'}
         </h1>
         <p className="mt-3 text-sm leading-6 text-[#A5ABB0] text-center">
           {step === 'password'
             ? 'Connecte-toi avec ton mot de passe administrateur.'
-            : step === 'enroll'
+            : step === 'set-password'
+              ? 'Ta session administrateur est déjà ouverte. Définis un mot de passe personnel avant de configurer le code à usage unique.'
+              : step === 'enroll'
               ? 'Scanne ce QR code avec Google Authenticator, puis saisis le code généré.'
               : 'Ouvre Google Authenticator et saisis le code à 6 chiffres pour continuer.'}
         </p>
+
+        {step === 'set-password' && (
+          <form onSubmit={setInitialPassword} className="mt-7 space-y-4">
+            <Input label="Nouveau mot de passe" type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={12} autoComplete="new-password" required />
+            <Input label="Confirmer le mot de passe" type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} minLength={12} autoComplete="new-password" required />
+            <Button type="submit" className="w-full" loading={loading}>Enregistrer et configurer Google Authenticator</Button>
+          </form>
+        )}
 
         {step === 'password' && (
           <form onSubmit={signIn} className="mt-7 space-y-4">
