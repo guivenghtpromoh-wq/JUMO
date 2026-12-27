@@ -102,7 +102,7 @@ export const AdminSettings: React.FC = () => {
         defaultLanguage: form.defaultLanguage,
         supportEmail: form.supportEmail.trim(),
         taxRatePercent: settings.taxRatePercent ?? 0,
-        catalogSeeded: settings.catalogSeeded,
+        catalogSeeded: settings.catalogSeeded ?? false,
       });
       await refreshSettings();
       toast.push('Paramètres enregistrés.', 'success');
