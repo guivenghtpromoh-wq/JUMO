@@ -48,7 +48,7 @@ export async function writeAuditLog(entry: { actorUid: string; actorEmail?: stri
   fail(error);
 }
 export async function listAuditLogs(max = 50): Promise<AuditLog[]> {
-  const { data, error } = await supabase.from('audit_logs').select('*,category:categories(name),brand:brands(name)').order('created_at',{ascending:false}).limit(max);
+  const { data, error } = await supabase.from('audit_logs').select('*').order('created_at',{ascending:false}).limit(max);
   fail(error); return rows<AuditLog>(data);
 }
 export async function listCategories(includeInactive = false): Promise<Category[]> {
@@ -72,21 +72,22 @@ export async function saveBrand(brandId: string, data: Omit<Brand,'id'|'createdA
   fail(error);
 }
 export async function listProducts(includeUnpublished = false, max = 120): Promise<Product[]> {
-  let q = supabase.from('products').select('*').order('created_at',{ascending:false}).limit(max);
+  let q = supabase.from('products').select('*,category:categories(name),brand:brands(name)').order('created_at',{ascending:false}).limit(max);
   if (!includeUnpublished) q = q.eq('status','published');
   const { data,error } = await q; fail(error); return (data || []).map(mapProduct);
 }
 export async function getProductByIdOrSlug(idOrSlug: string, includeUnpublished = false): Promise<Product | null> {
   const safe = sanitizeId(idOrSlug);
   const selection = '*,category:categories(name),brand:brands(name)';
-  let { data,error } = await supabase.from('products').select(selection).eq('id',safe).maybeSingle();
+  let idQuery = supabase.from('products').select(selection).eq('id',safe);
+  if (!includeUnpublished) idQuery = idQuery.eq('status','published');
+  let { data,error } = await idQuery.maybeSingle();
   fail(error);
   if (!data) {
     let slugQuery = supabase.from('products').select(selection).eq('slug',idOrSlug).limit(1);
     if (!includeUnpublished) slugQuery = slugQuery.eq('status','published');
     const result = await slugQuery.maybeSingle(); data = result.data; error = result.error; fail(error);
   }
-  if (data && !includeUnpublished && data.status !== 'published') return null;
   return data ? mapProduct(data) : null;
 }
 export async function saveProduct(productId: string, payload: Omit<Product,'id'|'createdAt'|'updatedAt'>, isNew: boolean): Promise<void> {
