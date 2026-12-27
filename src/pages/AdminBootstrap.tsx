@@ -21,11 +21,12 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
   const [step, setStep] = useState<Step>('password');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [mustSetPassword, setMustSetPassword] = useState(false);
 
   useEffect(() => {
     let active = true;
     supabase.auth.getUser().then(({ data }) => {
-      if (active && data.user?.email?.toLowerCase() === ADMIN_EMAIL) setStep('enroll-start');
+      if (active && data.user?.email?.toLowerCase() === ADMIN_EMAIL) { setMustSetPassword(true); setStep('enroll-start'); }
     });
     return () => { active = false; };
   }, []);
@@ -77,6 +78,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
       if (signInError) throw signInError;
+      setMustSetPassword(false);
       await beginAuthenticator();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Connexion impossible.');
@@ -108,7 +110,8 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
       });
       if (verifyError) throw verifyError;
       await refreshAssurance();
-      setStep('set-password');
+      if (mustSetPassword) setStep('set-password');
+      else { setStep('complete'); navigate('/admin', true); }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Code invalide. Réessaie.');
     } finally {
@@ -131,9 +134,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
               ? 'Scanne ce QR code avec Google Authenticator, puis saisis le code généré.'
               : step === 'set-password'
                 ? 'Google Authenticator est maintenant vérifié. Définis ton mot de passe pour les prochaines connexions.'
-                : step === 'enroll'
-              ? 'Scanne ce QR code avec Google Authenticator, puis saisis le code généré.'
-              : 'Ouvre Google Authenticator et saisis le code à 6 chiffres pour continuer.'}
+                : 'Ouvre Google Authenticator et saisis le code à 6 chiffres pour continuer.'}
         </p>
 
         {step === 'enroll-start' && (
@@ -146,7 +147,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
           <form onSubmit={setInitialPassword} className="mt-7 space-y-4">
             <Input label="Nouveau mot de passe" type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={12} autoComplete="new-password" required />
             <Input label="Confirmer le mot de passe" type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} minLength={12} autoComplete="new-password" required />
-            <Button type="submit" className="w-full" loading={loading}>Enregistrer et configurer Google Authenticator</Button>
+            <Button type="submit" className="w-full" loading={loading}>Enregistrer le mot de passe et terminer</Button>
           </form>
         )}
 
