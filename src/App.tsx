@@ -20,7 +20,7 @@ import { AdminBootstrap } from './pages/AdminBootstrap.tsx';
 
 function AppRouter() {
   const { route, navigate } = useRouter();
-  const { authReady, isAdmin } = useAuth();
+  const { authReady, isAdmin, aalLevel, supabaseUser } = useAuth();
 
   useEffect(() => {
     if (!authReady || !isAdmin || route.pathname !== '/') return;
@@ -37,6 +37,9 @@ function AppRouter() {
   const path = route.pathname.replace(/\/+$/, '') || '/';
 
   if (path === '/admin/bootstrap') return <AdminBootstrap navigate={navigate} />;
+  if ((path === '/admin' || path.startsWith('/admin/')) && supabaseUser && isAdmin && aalLevel !== 'aal2') {
+    return <AdminBootstrap navigate={navigate} />;
+  }
 
   if (path === '/admin' || path.startsWith('/admin/')) {
     let adminView: React.ReactNode = <AdminDashboard navigate={navigate} />;
