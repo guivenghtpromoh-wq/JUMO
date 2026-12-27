@@ -523,10 +523,12 @@ export const AdminProducts: React.FC = () => {
           <Input label="Sous-titre" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
           <Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Select label="Catégorie" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
+            <Select label="Catégorie" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} required>
+              <option value="">Choisir une catégorie</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
-            <Select label="Marque" value={form.brandId} onChange={(e) => setForm({ ...form, brandId: e.target.value })}>
+            <Select label="Marque" value={form.brandId} onChange={(e) => setForm({ ...form, brandId: e.target.value })} required>
+              <option value="">Choisir une marque</option>
               {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </Select>
             <Select label="Statut" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ProductStatus })}>
@@ -538,14 +540,14 @@ export const AdminProducts: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Input label="Prix (HTG)" type="number" min="0.01" step="0.01" placeholder="Ex. 2500" value={form.priceHtg} onChange={(e) => setForm({ ...form, priceHtg: e.target.value })} required />
             <Input label="Ancien prix (HTG)" type="number" min="0" step="0.01" placeholder="Facultatif" value={form.compareAtHtg} onChange={(e) => setForm({ ...form, compareAtHtg: e.target.value })} />
-            <Input label="Protéines (g)" type="number" step="0.1" value={form.proteinGramsPerServing} onChange={(e) => setForm({ ...form, proteinGramsPerServing: e.target.value })} required />
-            <Input label="Dose (g)" type="number" step="0.1" value={form.servingSizeGrams} onChange={(e) => setForm({ ...form, servingSizeGrams: e.target.value })} required />
+            <Input label="Protéines par portion (g)" type="number" min="0" step="0.1" placeholder="Ex. 25" value={form.proteinGramsPerServing} onChange={(e) => setForm({ ...form, proteinGramsPerServing: e.target.value })} required />
+            <Input label="Taille de portion (g)" type="number" min="1" step="0.1" placeholder="Ex. 30" value={form.servingSizeGrams} onChange={(e) => setForm({ ...form, servingSizeGrams: e.target.value })} required />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Input label="Calories" type="number" value={form.caloriesPerServing} onChange={(e) => setForm({ ...form, caloriesPerServing: e.target.value })} />
-            <Input label="Glucides (g)" type="number" step="0.1" value={form.carbsGramsPerServing} onChange={(e) => setForm({ ...form, carbsGramsPerServing: e.target.value })} />
-            <Input label="Sucres (g)" type="number" step="0.1" value={form.sugarGramsPerServing} onChange={(e) => setForm({ ...form, sugarGramsPerServing: e.target.value })} />
-            <Input label="BCAA (g)" type="number" step="0.1" value={form.bcaaGramsPerServing} onChange={(e) => setForm({ ...form, bcaaGramsPerServing: e.target.value })} />
+            <Input label="Calories par portion" type="number" min="0" placeholder="Facultatif" value={form.caloriesPerServing} onChange={(e) => setForm({ ...form, caloriesPerServing: e.target.value })} />
+            <Input label="Glucides (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.carbsGramsPerServing} onChange={(e) => setForm({ ...form, carbsGramsPerServing: e.target.value })} />
+            <Input label="Sucres (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.sugarGramsPerServing} onChange={(e) => setForm({ ...form, sugarGramsPerServing: e.target.value })} />
+            <Input label="BCAA (g)" type="number" min="0" step="0.1" placeholder="Facultatif" value={form.bcaaGramsPerServing} onChange={(e) => setForm({ ...form, bcaaGramsPerServing: e.target.value })} />
           </div>
           <Textarea label="Ingrédients" value={form.ingredients} onChange={(e) => setForm({ ...form, ingredients: e.target.value })} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -684,8 +686,8 @@ export const AdminProducts: React.FC = () => {
                 <Input label="Format" value={varForm.formatLabel} onChange={(e) => setVarForm({ ...varForm, formatLabel: e.target.value })} required />
                 <Input label="Saveur" value={varForm.flavorLabel} onChange={(e) => setVarForm({ ...varForm, flavorLabel: e.target.value })} required />
                 <Input label="Prix de la variante (HTG)" type="number" min="0.01" step="0.01" placeholder="Ex. 2500" value={varForm.priceHtg} onChange={(e) => setVarForm({ ...varForm, priceHtg: e.target.value })} required />
-                <Input label="Stock initial" type="number" value={varForm.stockQuantity} onChange={(e) => setVarForm({ ...varForm, stockQuantity: e.target.value })} required />
-                <Input label="Seuil alerte" type="number" value={varForm.lowStockThreshold} onChange={(e) => setVarForm({ ...varForm, lowStockThreshold: e.target.value })} required />
+                <Input label="Stock initial" type="number" min="0" step="1" placeholder="0" value={varForm.stockQuantity} onChange={(e) => setVarForm({ ...varForm, stockQuantity: e.target.value })} required />
+                <Input label="Seuil alerte" type="number" min="0" step="1" placeholder="0" value={varForm.lowStockThreshold} onChange={(e) => setVarForm({ ...varForm, lowStockThreshold: e.target.value })} required />
                 <Input label="Numéro de lot" value={varForm.batchNumber} onChange={(e) => setVarForm({ ...varForm, batchNumber: e.target.value })} />
                 <Input label="Expiration" type="date" value={varForm.expiryDate} onChange={(e) => setVarForm({ ...varForm, expiryDate: e.target.value })} />
                 <div className="flex items-end">
