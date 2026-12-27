@@ -100,7 +100,6 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
         <div className="relative flex-1">
           <SearchIcon size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A5ABB0]" />
           <Input
-            autoFocus
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Nom, marque, catégorie ou saveur..."
