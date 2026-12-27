@@ -43,7 +43,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
     } catch {
       // ignore
     }
-    window.history.replaceState({}, '', `/recherche?q=${encodeURIComponent(clean)}`);
+    navigate(`/recherche?q=${encodeURIComponent(clean)}`);
   };
 
   const results = useMemo(() => {
@@ -104,7 +104,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ params, navigate }) => {
           {term && (
             <button
               type="button"
-              onClick={() => { setTerm(''); window.history.replaceState({}, '', '/recherche'); }}
+              onClick={() => { setTerm(''); navigate('/recherche'); }}
               aria-label="Effacer la recherche"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A5ABB0] hover:text-[#F5F5F5] cursor-pointer"
             >
