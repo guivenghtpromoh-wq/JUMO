@@ -30,7 +30,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         <div className="mx-auto grid min-h-[570px] max-w-[1320px] items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-20">
           <div className="relative z-10 jumo-enter">
             <p className="mb-5 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#C8FF3D]">
-              <span className="h-px w-8 bg-[#C8FF3D]" /> Fuel Your Potential
+              <span className="h-px w-8 bg-[#C8FF3D]" /> Catalogue de nutrition sportive
             </p>
             <h1 className="max-w-[650px] text-[clamp(2.45rem,8.5vw,4.75rem)] font-extrabold leading-[0.98] tracking-[-0.055em] text-white sm:text-6xl lg:text-[76px]">
               Découvrez les produits qui vous <span className="text-[#C8FF3D]">font avancer.</span>
