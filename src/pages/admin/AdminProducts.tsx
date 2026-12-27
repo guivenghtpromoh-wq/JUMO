@@ -309,7 +309,7 @@ export const AdminProducts: React.FC = () => {
       const cleanupFailed = cleanup.some((result) => result.status === 'rejected');
       toast.push(
         cleanupFailed ? 'Produit supprimé. Certains fichiers médias restent à nettoyer.' : 'Produit supprimé.',
-        cleanupFailed ? 'warning' : 'success',
+        cleanupFailed ? 'info' : 'success',
       );
     } catch (error) {
       console.error('Product deletion failed:', error);
