@@ -73,7 +73,7 @@ const INFO_CONTENT: Record<string, { title: string; subtitle: string; sections: 
 export const InfoPage: React.FC<InfoPageProps> = ({ slug, navigate }) => {
   const { products } = useStore();
   const presentationProduct = products.find((product) => product.status === 'published' && product.primaryImageUrl);
-  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\\D/g, '') || '50955362378';
+  const whatsappNumber = (settings.whatsappPhone || '50955362378').replace(/\D/g, '') || '50955362378';
   const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(GENERAL_MESSAGE)}`;
   const whatsappDisplay = whatsappNumber.startsWith('509') && whatsappNumber.length === 11
     ? `+509 ${whatsappNumber.slice(3, 7)} ${whatsappNumber.slice(7)}`
