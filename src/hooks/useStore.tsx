@@ -23,14 +23,14 @@ interface StoreContextValue {
 
 const DEFAULT_SETTINGS: StoreSettings = {
   storeName: 'JUMO',
-  tagline: 'Fuel Your Potential.',
-  announcementText: 'Découvrez nos produits et contactez directement le vendeur.',
-  announcementEnabled: true,
+  tagline: '',
+  announcementText: '',
+  announcementEnabled: false,
   currency: 'HTG',
   defaultLanguage: 'fr',
-  supportEmail: 'contact@jumo-nutrition.com',
+  supportEmail: '',
   whatsappPhone: '50955362378',
-  taxRatePercent: 20,
+  taxRatePercent: 0,
   catalogSeeded: false,
 };
 
