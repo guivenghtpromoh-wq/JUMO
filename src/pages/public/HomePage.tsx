@@ -85,7 +85,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         </div>
         {visibleCategories.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
           {visibleCategories.slice(0, 5).map((category, index) => (
-            <button key={category.id} onClick={() => navigate(`/catalogue?cat=${category.slug}`)} className={`jumo-category-card jumo-category-delay-${index % 5} group relative aspect-[0.88] overflow-hidden rounded-2xl border border-white/10 bg-[#191D21] text-left">
+            <button key={category.id} onClick={() => navigate(`/catalogue?cat=${category.slug}`)} className={`jumo-category-card jumo-category-delay-${index % 5} group relative aspect-[0.88] overflow-hidden rounded-2xl border border-white/10 bg-[#191D21] text-left`}>
               <ImageWithFallback src={category.imageUrl} alt={category.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-4"><span className="text-[10px] font-bold uppercase tracking-widest text-[#C8FF3D]">0{index + 1}</span><h3 className="mt-1 text-sm font-extrabold text-white sm:text-base">{category.name}</h3></div>
