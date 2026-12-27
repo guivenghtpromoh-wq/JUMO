@@ -15,7 +15,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   const availableProducts = products.filter((product) => product.status === 'published');
   const featured = availableProducts.filter((product) => product.isFeatured).slice(0, 4);
   const displayProducts = featured.length ? featured : availableProducts.slice(0, 4);
-  const presentationProduct = availableProducts.find((product) => product.productType === 'nutrition' && product.primaryImageUrl)\n    || availableProducts.find((product) => product.primaryImageUrl);
+  const presentationProduct = availableProducts.find((product) => product.productType === 'nutrition' && product.primaryImageUrl)
+    || availableProducts.find((product) => product.primaryImageUrl);
 
   useSeo({
     title: 'JUMO — Nutrition et équipements sportifs',
