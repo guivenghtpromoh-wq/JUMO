@@ -689,7 +689,7 @@ export const AdminProducts: React.FC = () => {
                 {mediaList.map((m) => (
                   <div key={m.id} className="relative bg-[#101214] border border-[#343A40] rounded-md overflow-hidden aspect-square">
                     {m.kind === 'video' ? (
-                      <video src={m.url} className="w-full h-full object-cover" />
+                      <video src={m.url} controls muted playsInline preload="metadata" className="h-full w-full bg-black object-contain" />
                     ) : (
                       <ImageWithFallback src={m.url} alt={m.alt || manageProd.name} />
                     )}
@@ -708,7 +708,7 @@ export const AdminProducts: React.FC = () => {
                       type="button"
                       aria-label="Supprimer ce média"
                       onClick={() => void handleDeleteMedia(m)}
-                      className="absolute top-2 right-2 w-8 h-8 rounded bg-black/75 text-[#E35D5B] inline-flex items-center justify-center cursor-pointer"
+                      className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-black/80 text-[#E35D5B] focus-visible:outline-2 focus-visible:outline-[#C8FF3D]"
                     >
                       <DeleteIcon size={15} />
                     </button>
