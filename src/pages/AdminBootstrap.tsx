@@ -48,7 +48,7 @@ export const AdminBootstrap: React.FC<{ navigate: (to: string, replace?: boolean
       const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId: pending.id });
       if (removeError) throw removeError;
     }
-    const enrollment = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Google Authenticator - JUMO' });
+    const enrollment = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `JUMO Authenticator ${Date.now()}` });
     if (enrollment.error) throw enrollment.error;
     setFactorId(enrollment.data.id);
     setQrCode(enrollment.data.totp.qr_code);
