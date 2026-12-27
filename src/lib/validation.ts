@@ -57,7 +57,7 @@ export const productSchema = z.object({
   name: z.string().trim().min(2, 'Nom requis.').max(LIMITS.NAME_MAX),
   slug: z.string().trim().min(1, 'Slug requis.').max(LIMITS.SLUG_MAX).regex(/^[a-z0-9\-]+$/, 'Lettres minuscules, chiffres et tirets uniquement.'),
   subtitle: z.string().trim().max(200).optional(),
-  description: z.string().trim().min(10, 'Description requise (10 caractères min).').max(LIMITS.DESC_MAX),
+  description: z.string().trim().max(LIMITS.DESC_MAX),
   categoryId: z.string().trim().min(1, 'Catégorie requise.').max(128),
   brandId: z.string().trim().min(1, 'Marque requise.').max(128),
   status: z.enum(['draft', 'published', 'archived']),
