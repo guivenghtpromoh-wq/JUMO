@@ -78,6 +78,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signIn = async () => {
+    try {
+      window.localStorage.setItem('jumo_admin_login_pending', '1');
+    } catch {
+      // Continue with the direct /admin redirect if browser storage is unavailable.
+    }
     const { error } = await supabase.auth.signInWithOtp({
       email: ADMIN_EMAIL,
       options: { emailRedirectTo: 'https://jumo-vitrine.pages.dev/admin', shouldCreateUser: true },
