@@ -2,3 +2,6 @@ project_id = "slvwmgsoyrzdijcvwvhw"
 
 [functions.jumo-media]
 verify_jwt = true
+
+[functions.jumo-admin-bootstrap]
+verify_jwt = false
