@@ -21,7 +21,7 @@ export const Whey3DShowcase: React.FC<Whey3DShowcaseProps> = ({ productName }) =
     const boot = async () => {
       try {
         const THREE_URL = 'https://esm.sh/three@0.180.0';
-        const LOADER_URL = 'https://esm.sh/three@0.180.0/examples/jsm/loaders/GLTFLoader.js?external=three';
+        const LOADER_URL = 'https://esm.sh/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
         const THREE: any = await import(/* @vite-ignore */ THREE_URL);
         const { GLTFLoader }: any = await import(/* @vite-ignore */ LOADER_URL);
         if (disposed || !canvasRef.current) return;
