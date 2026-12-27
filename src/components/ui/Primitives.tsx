@@ -209,32 +209,77 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidthClass = 'max-w-2xl',
   children,
 }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const closeRef = React.useRef(onClose);
+  const titleId = React.useId();
+
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const focusable = dialog
+      ? Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      : [];
+    document.body.style.overflow = 'hidden';
+    focusable[0]?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={title}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
-        className={`jumo-enter w-full ${maxWidthClass} max-h-[92vh] overflow-y-auto bg-[#202429] border border-[#343A40] rounded-t-xl sm:rounded-lg`}
+        ref={dialogRef}
+        className={`jumo-enter max-h-[92vh] w-full overflow-y-auto rounded-t-xl border border-[#343A40] bg-[#202429] sm:rounded-lg ${maxWidthClass}`}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-5 py-4 bg-[#202429] border-b border-[#343A40]">
-          <h3 className="text-base font-semibold text-[#F5F5F5]">{title}</h3>
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#343A40] bg-[#202429] px-5 py-4">
+          <h3 id={titleId} className="text-base font-semibold text-[#F5F5F5]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="w-10 h-10 inline-flex items-center justify-center rounded-md text-[#A5ABB0] hover:text-[#F5F5F5] hover:bg-[#101214] cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[#A5ABB0] hover:bg-[#101214] hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-[#C8FF3D] cursor-pointer"
           >
             <CloseIcon size={20} />
           </button>
         </div>
-        <div className="p-5 sm:p-6">{children}</div>
+        <div className="p-4 sm:p-6">{children}</div>
       </div>
     </div>
   );
