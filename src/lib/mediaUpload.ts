@@ -1,5 +1,5 @@
 import { supabase } from './supabase.ts';
-import { SUPABASE_MEDIA_BUCKET, SUPABASE_MEDIA_FUNCTION_URL, SUPABASE_PUBLISHABLE_KEY } from './supabaseConfig.ts';
+import { JUMO_API_URL, SUPABASE_MEDIA_BUCKET, SUPABASE_MEDIA_FUNCTION_URL, SUPABASE_PUBLISHABLE_KEY } from './supabaseConfig.ts';
 
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg','image/png','image/webp','image/gif'];
 export const ALLOWED_VIDEO_TYPES = ['video/mp4','video/webm','video/quicktime'];
@@ -24,7 +24,7 @@ export async function uploadMediaWithProgress(file:File,productId:string,onProgr
   if(!/^[a-zA-Z0-9_-]{1,128}$/.test(productId))throw new Error('Identifiant produit invalide.');
   const token=await getAdminToken();
   return new Promise((resolve,reject)=>{
-    const xhr=new XMLHttpRequest();xhr.open('POST',SUPABASE_MEDIA_FUNCTION_URL,true);
+    const xhr=new XMLHttpRequest();xhr.open('POST',`${JUMO_API_URL}/api/media`,true);
     xhr.setRequestHeader('apikey',SUPABASE_PUBLISHABLE_KEY);xhr.setRequestHeader('Authorization',`Bearer ${token}`);
     xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100));};
     xhr.onload=()=>{try{const body=JSON.parse(xhr.responseText);if(xhr.status>=200&&xhr.status<300)resolve(body as UploadedMediaResult);else reject(new Error(body?.error||'Échec du téléversement.'));}catch{reject(new Error('Réponse Supabase invalide.'));}};
@@ -37,6 +37,6 @@ export async function deleteUploadedMedia(urlOrPath:string):Promise<void>{
   const path=getStorageObjectPath(urlOrPath)||(urlOrPath.startsWith('products/')?urlOrPath:null);
   if(!path||path.split('/').length!==3||path.includes('..'))throw new Error('Chemin du média Supabase invalide.');
   const token=await getAdminToken();
-  const response=await fetch(SUPABASE_MEDIA_FUNCTION_URL,{method:'DELETE',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({path})});
+  const response=await fetch(`${JUMO_API_URL}/api/media`,{method:'DELETE',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({path})});
   if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body?.error||'Impossible de supprimer le fichier média.');}
 }
