@@ -69,7 +69,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const loaded = await getStoreSettings();
       if (loaded) {
-        setSettings({ ...DEFAULT_SETTINGS, ...loaded, currency: 'HTG' });
+        const merged = { ...DEFAULT_SETTINGS, ...loaded, currency: 'HTG' as const };
+        setSettings(merged);
+        try {
+          const savedLanguage = localStorage.getItem('jumo_lang');
+          if (!savedLanguage && (merged.defaultLanguage === 'fr' || merged.defaultLanguage === 'en')) {
+            setLanguageState(merged.defaultLanguage);
+            document.documentElement.lang = merged.defaultLanguage;
+          }
+        } catch {
+          // Keep the in-memory language if local storage is unavailable.
+        }
       }
     } catch (err) {
       console.error('Could not load store settings:', err);
