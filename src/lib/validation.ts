@@ -54,6 +54,7 @@ export const reviewSchema = z.object({
 });
 
 export const productSchema = z.object({
+  productType: z.enum(['nutrition', 'accessory', 'clothing', 'footwear', 'equipment']),
   name: z.string().trim().min(2, 'Nom requis.').max(LIMITS.NAME_MAX),
   slug: z.string().trim().min(1, 'Slug requis.').max(LIMITS.SLUG_MAX).regex(/^[a-z0-9\-]+$/, 'Lettres minuscules, chiffres et tirets uniquement.'),
   subtitle: z.string().trim().max(200).optional(),
