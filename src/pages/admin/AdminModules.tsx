@@ -89,7 +89,7 @@ export const AdminSettings: React.FC = () => {
     if (!supabaseUser) return;
     try {
       await writeAuditLog({
-        actorUid: supabaseUser.uid,
+        actorUid: supabaseUser.id,
         actorEmail: supabaseUser.email || undefined,
         action,
         targetType,
